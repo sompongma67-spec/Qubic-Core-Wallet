@@ -117,45 +117,33 @@
         inset -1px -1px 0px #003399,
         0 14px 36px rgba(0, 20, 60, 0.28);
       overflow: visible;
+      max-width: 100%;
     }
 
-    /* XP Blue Gradient Title Bar */
+    @media (max-width: 1279px) {
+      #xpLeftMarketPanel,
+      #walletWindow {
+        transform: none !important;
+        position: relative !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+      }
+      #xpLeftMarketPanel .xp-titlebar,
+      #walletWindow .xp-titlebar {
+        position: relative !important;
+        top: 0 !important;
+      }
+    }
+
+    /* Classic XP Blue Gradient Title Bar */
     .xp-titlebar {
       background: linear-gradient(
         180deg,
         #0997ff 0%,
         #0053ee 8%,
         #0050ee 40%,
-        #06f 88%,
-        #0053ee 93%,
-        #003dd7 100%
-      );
-      height: 32px;
-      padding: 0 6px 0 8px;
-      border-top-left-radius: 5px;
-      border-top-right-radius: 5px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      color: #ffffff;
-      font-weight: bold;
-      font-size: 13px;
-      text-shadow: 1px 1px 1px #001f6b;
-      letter-spacing: 0.2px;
-      position: sticky;
-      top: env(safe-area-inset-top, 0px);
-      z-index: 45;
-    }
-
-    /* XP Blue Gradient Title Bar */
-    .xp-titlebar {
-      background: linear-gradient(
-        180deg,
-        #0997ff 0%,
-        #0053ee 8%,
-        #0050ee 40%,
-        #06f 88%,
-        #0053ee 93%,
+        #0066ff 88%,
         #003dd7 100%
       );
       height: 30px;
@@ -167,79 +155,79 @@
       font-weight: bold;
       font-size: 13px;
       text-shadow: 1px 1px 1px #001f6b;
-      letter-spacing: 0.2px;
+      border-top-left-radius: 5px;
+      border-top-right-radius: 5px;
+      position: relative;
+      z-index: 30;
     }
 
-    /* XP Caption Buttons (Minimize, Maximize, Close) */
+    /* XP Window Caption Buttons */
     .xp-cap-btn {
       width: 21px;
       height: 21px;
-      border-radius: 3px;
       border: 1px solid #ffffff;
+      border-radius: 3px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+      box-shadow: inset 0 -1px 1px rgba(0, 0, 0, 0.35);
       transition: filter 0.1s;
-    }
-    .xp-cap-btn.blue {
-      background: linear-gradient(180deg, #5da4ff 0%, #1d64e8 50%, #0e46c4 100%);
-    }
-    .xp-cap-btn.red {
-      background: linear-gradient(180deg, #f58c78 0%, #e14226 50%, #b8230c 100%);
     }
     .xp-cap-btn:hover {
       filter: brightness(1.12);
     }
     .xp-cap-btn:active {
-      filter: brightness(0.9);
-      transform: translateY(1px);
+      filter: brightness(0.92);
+      transform: translateY(0.5px);
+    }
+    .xp-cap-btn.blue {
+      background: linear-gradient(180deg, #3c8eff 0%, #155bd5 55%, #1147b5 100%);
+    }
+    .xp-cap-btn.red {
+      background: linear-gradient(180deg, #ff8269 0%, #e13b1c 50%, #b82107 100%);
     }
 
     /* Menu Bar */
     .xp-menubar {
       background-color: #ece9d8;
-      border-bottom: 1px solid #d4d0c8;
+      border-bottom: 1px solid #aca899;
       padding: 2px 6px;
       display: flex;
       align-items: center;
       gap: 2px;
       font-size: 12px;
+      position: relative;
     }
     .xp-menu-item {
       padding: 2px 8px;
       cursor: pointer;
       position: relative;
-      border: 1px solid transparent;
     }
     .xp-menu-item:hover,
-    .xp-menu-item.active {
+    .xp-menu-item.open {
       background-color: #316ac5;
       color: #ffffff;
     }
-
-    /* Classic Dropdown Menu */
     .xp-dropdown {
       position: absolute;
       top: 100%;
       left: 0;
       min-width: 230px;
       background-color: #ffffff;
-      border: 1px solid #aca899;
-      box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.25);
-      z-index: 60;
+      border: 1px solid #808080;
+      box-shadow: 2px 3px 6px rgba(0, 0, 0, 0.28);
       padding: 2px;
+      z-index: 60;
       color: #000000;
     }
     .xp-dropdown-item {
-      padding: 5px 14px;
+      padding: 4px 18px 4px 12px;
       font-size: 12px;
-      cursor: pointer;
       display: flex;
-      align-items: center;
       justify-content: space-between;
-      white-space: nowrap;
+      align-items: center;
+      cursor: pointer;
     }
     .xp-dropdown-item:hover {
       background-color: #316ac5;
@@ -248,7 +236,7 @@
     .xp-dropdown-sep {
       height: 1px;
       background-color: #d4d0c8;
-      margin: 3px 2px;
+      margin: 3px 4px;
     }
 
     /* Toolbar Buttons */
@@ -265,34 +253,32 @@
       cursor: pointer;
     }
     .xp-tool-btn:hover {
-      background: linear-gradient(180deg, #ffffff 0%, #e4e1d5 100%);
+      background: linear-gradient(180deg, #faf9f5 0%, #e4e0d0 100%);
       border-color: #aca899;
-      box-shadow: 0 1px 1px rgba(0, 0, 0, 0.08);
+      box-shadow: inset 1px 1px 0 #ffffff;
     }
     .xp-tool-btn:active {
-      background: #dcd8c8;
+      background: #dedad0;
       border-color: #808080;
+      box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.25);
     }
 
-    /* Classic Push Button */
+    /* Classic XP Push Button */
     .xp-btn {
-      background: linear-gradient(180deg, #ffffff 0%, #f3f1e9 45%, #e2dfd2 100%);
+      background: linear-gradient(180deg, #ffffff 0%, #f3f2ea 45%, #e3e0d3 100%);
       border: 1px solid #003c74;
       border-radius: 3px;
-      padding: 4px 12px;
+      padding: 3px 12px;
       font-size: 12px;
       color: #000000;
       cursor: pointer;
-      box-shadow: inset 0 1px 0 #ffffff, 0 1px 1px rgba(0, 0, 0, 0.12);
-      transition: all 0.08s;
+      box-shadow: inset -1px -1px 1px rgba(0, 0, 0, 0.14);
     }
-    .xp-btn:hover:not(:disabled) {
-      box-shadow: inset 0 0 0 1px #f8b330, 0 1px 2px rgba(0, 0, 0, 0.18);
-      background: linear-gradient(180deg, #ffffff 0%, #faf6e8 50%, #eae4cf 100%);
+    .xp-btn:hover {
+      box-shadow: inset 0 0 0 1px #f8b330;
     }
-    .xp-btn:active:not(:disabled) {
-      background: #dedad0;
-      box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.25);
+    .xp-btn:active {
+      background: linear-gradient(180deg, #dcd9cc 0%, #efede4 100%);
       transform: translateY(0.5px);
     }
     .xp-btn:disabled {
@@ -300,7 +286,7 @@
       cursor: not-allowed;
     }
 
-    /* Classic Sunken Text Box */
+    /* Classic Sunken Text Input */
     .xp-input {
       background-color: #ffffff;
       border: 1px solid #7f9db9;
@@ -312,53 +298,62 @@
     }
     .xp-input:focus {
       border-color: #0054e3;
-      box-shadow: inset 0 0 0 1px #8ab8ff;
+      box-shadow: 0 0 0 1px rgba(0, 84, 227, 0.25);
     }
 
-    /* Classic Tab Control */
+    /* Classic XP Folder Tabs */
     .xp-tab {
-      background: linear-gradient(180deg, #f8f7f2 0%, #e4e1d5 100%);
+      background: linear-gradient(180deg, #f9f8f4 0%, #e2dfd3 100%);
       border: 1px solid #919b9c;
       border-bottom: none;
-      border-top-left-radius: 3px;
-      border-top-right-radius: 3px;
+      border-top-left-radius: 4px;
+      border-top-right-radius: 4px;
       padding: 4px 12px;
       font-size: 12px;
+      color: #222222;
       cursor: pointer;
       position: relative;
       top: 1px;
-      color: #222;
+      margin-right: 2px;
+    }
+    .xp-tab:hover:not(.active) {
+      border-top: 2px solid #f8b330;
+      padding-top: 3px;
     }
     .xp-tab.active {
       background: #ffffff;
       border-top: 2px solid #e68b2c;
+      padding-top: 4px;
+      padding-bottom: 5px;
+      z-index: 2;
       font-weight: normal;
       color: #000000;
-      z-index: 2;
-      padding-top: 5px;
-      padding-bottom: 5px;
     }
 
-    /* Sunken Transaction List View */
+    /* Transaction ListView Table */
     .xp-listview {
       background-color: #ffffff;
       border: 1px solid #919b9c;
-      box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.12);
+      position: relative;
+      z-index: 1;
     }
     .xp-list-header {
-      background: linear-gradient(180deg, #ffffff 0%, #f1efe7 75%, #d8d4c5 100%);
+      background: linear-gradient(180deg, #ffffff 0%, #ece9d8 85%, #d6d2c2 100%);
       border-bottom: 1px solid #aca899;
       font-size: 12px;
       color: #000000;
     }
     .xp-list-col {
-      padding: 4px 8px;
+      padding: 3px 8px;
       border-right: 1px solid #aca899;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .xp-list-row {
       font-size: 12px;
       cursor: pointer;
+      transition: background-color 0.06s;
     }
     .xp-list-row:hover {
       background-color: #eef4fc;
@@ -372,74 +367,82 @@
       color: #ffffff !important;
     }
 
-    /* XP Status Bar Panels */
+    /* Bottom Sunken Status Bar */
     .xp-statusbar {
       background-color: #ece9d8;
       border-top: 1px solid #aca899;
       padding: 3px 6px;
-      font-size: 11px;
       display: flex;
       align-items: center;
       gap: 4px;
+      font-size: 11px;
+      color: #000000;
     }
     .xp-status-panel {
       border-top: 1px solid #aca899;
       border-left: 1px solid #aca899;
       border-right: 1px solid #ffffff;
       border-bottom: 1px solid #ffffff;
-      padding: 1px 8px;
+      padding: 1px 6px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    /* Bottom XP Taskbar Strip */
+    /* Bottom Classic Windows XP Taskbar */
     .xp-taskbar {
-      background: linear-gradient(180deg, #3168d5 0%, #245edb 12%, #1941a5 100%);
-      min-height: 36px;
-      height: auto;
+      height: calc(36px + env(safe-area-inset-bottom, 0px));
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      background: linear-gradient(
+        180deg,
+        #3168d5 0%,
+        #245edc 10%,
+        #1941a5 88%,
+        #143388 100%
+      );
       border-top: 1px solid #5998ff;
       display: flex;
       align-items: center;
-      padding: 4px 6px calc(4px + env(safe-area-inset-bottom, 0px)) 6px;
-      gap: 4px;
-      box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.2);
-      position: sticky;
-      bottom: 0;
-      z-index: 80;
+      padding-left: 4px;
+      padding-right: 4px;
+      gap: 3px;
+      z-index: 40;
       width: 100%;
       overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
       scrollbar-width: none;
     }
     .xp-taskbar::-webkit-scrollbar {
       display: none;
     }
     .xp-taskbar-item {
-      background: linear-gradient(180deg, #4b8bf5 0%, #2866d8 45%, #1c4fb8 100%);
-      border: 1px solid #13388a;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
-      border-radius: 4px;
-      height: 28px;
-      padding: 0 8px;
+      height: 26px;
+      min-width: 0;
+      flex-shrink: 0;
+      max-width: 155px;
+      background: linear-gradient(180deg, #3c81f3 0%, #2457c8 50%, #1c47ac 100%);
+      border: 1px solid #13317a;
+      border-radius: 3px;
+      padding: 0 7px;
       display: inline-flex;
       align-items: center;
-      justify-content: center;
       gap: 4px;
       color: #ffffff;
       font-size: 11px;
       white-space: nowrap;
-      flex-shrink: 0;
       cursor: pointer;
+      box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.35);
     }
     @media (min-width: 640px) {
       .xp-taskbar {
-        min-height: 32px;
-        padding: 0 8px;
-        gap: 8px;
+        height: 30px;
+        padding-bottom: 0;
+        padding-left: 6px;
+        padding-right: 6px;
+        gap: 6px;
       }
       .xp-taskbar-item {
-        height: 24px;
+        height: 22px;
+        max-width: 185px;
         padding: 0 10px;
         gap: 6px;
         font-size: 12px;
@@ -662,8 +665,8 @@
   <!-- ===================================================================== -->
   <!-- VIEW 1: RETRO WINDOWS XP EDITION (v0.1.0)                             -->
   <!-- ===================================================================== -->
-  <main id="xpEditionView" class="flex-1 flex flex-col xl:flex-row items-center xl:items-center justify-start xl:justify-center gap-4 px-2.5 sm:px-5 pt-[calc(10px+env(safe-area-inset-top,0px))] pb-16 sm:pb-5 relative">
-    <!-- UPPER-RIGHT DESKTOP SHORTCUTS: OFFICIAL QUBIC WALLET & HARDWARE WALLET -->
+  <main id="xpEditionView" class="flex-1 flex flex-col xl:flex-row items-stretch xl:items-center justify-start xl:justify-center gap-3.5 px-2 sm:px-5 pt-[calc(10px+env(safe-area-inset-top,0px))] pb-20 sm:pb-5 relative w-full overflow-x-hidden">
+    <!-- UPPER-RIGHT DESKTOP SHORTCUTS: OFFICIAL QUBIC WALLET, HARDWARE WALLET, TRADS & SHOOTER -->
     <div class="hidden md:flex flex-col items-center gap-3 absolute top-4 right-5 z-10">
       <a
         href="https://wallet.qubic.org/"
@@ -742,15 +745,11 @@
               </linearGradient>
             </defs>
             <circle cx="32" cy="32" r="29" fill="url(#hatAvatarBg)" stroke="#7dd3fc" stroke-width="2" />
-            <!-- Shoulders / Coat -->
             <path d="M16 53 C18 43, 24 39, 32 39 C40 39, 46 43, 48 53" fill="#0f2940" stroke="#38bdf8" stroke-width="1.6" />
-            <!-- Face / Head Silhouette -->
             <circle cx="32" cy="31" r="8.5" fill="#e0f2fe" />
-            <!-- Sunglasses -->
             <rect x="25" y="28.5" width="6" height="3.2" rx="1" fill="#07131d" />
             <rect x="33" y="28.5" width="6" height="3.2" rx="1" fill="#07131d" />
             <line x1="31" y1="29.8" x2="33" y2="29.8" stroke="#07131d" stroke-width="1.2" />
-            <!-- Classic Trader Hat Crown & Brim -->
             <path d="M21 23 L24 13 Q32 10 40 13 L43 23 Z" fill="url(#fedoraHatGrad)" stroke="#bae6fd" stroke-width="1.2" />
             <rect x="22" y="20.5" width="20" height="2.4" fill="#07131d" />
             <ellipse cx="32" cy="23.5" rx="16.5" ry="3.2" fill="url(#fedoraHatGrad)" stroke="#bae6fd" stroke-width="1.2" />
@@ -781,28 +780,21 @@
                 <stop offset="100%" stop-color="#7f1d1d" stop-opacity="0" />
               </radialGradient>
             </defs>
-            <!-- Cyber Grid Background -->
             <rect x="0" y="0" width="64" height="64" fill="#131924" />
             <path d="M0 16 H64 M0 32 H64 M0 48 H64 M16 0 V64 M32 0 V64 M48 0 V64" stroke="#263447" stroke-width="1" />
-            <!-- Tropical Hawaiian Collar -->
             <path d="M8 64 L16 47 L32 52 L48 47 L56 64 Z" fill="#0f766e" />
             <circle cx="18" cy="56" r="3.5" fill="#f97316" />
             <circle cx="46" cy="56" r="3.5" fill="#ef4444" />
-            <!-- Hair & Left Human Face / Right Cyborg Half -->
             <path d="M18 22 C18 11, 46 11, 46 22 L45 36 L19 36 Z" fill="#3b2618" />
             <path d="M20 20 H32 V42 L22 39 Z" fill="#e0a988" />
             <path d="M32 20 H44 L42 39 L32 42 Z" fill="#64748b" />
-            <!-- Polygonal Beard -->
             <polygon points="19,34 25,49 32,52 39,49 45,34 38,37 32,35 26,37" fill="#2d1d14" stroke="#4a3222" stroke-width="0.8" />
-            <!-- Glasses -->
             <rect x="20" y="24" width="10.5" height="6.5" rx="1" fill="none" stroke="#111827" stroke-width="1.6" />
             <rect x="33.5" y="24" width="10.5" height="6.5" rx="1" fill="#1f2937" stroke="#111827" stroke-width="1.6" />
             <line x1="30.5" y1="26.5" x2="33.5" y2="26.5" stroke="#111827" stroke-width="1.6" />
-            <!-- Left Eye & Glowing Red Cyborg Eye -->
             <circle cx="25.5" cy="27.2" r="1.4" fill="#1e293b" />
             <circle cx="38.8" cy="27.2" r="5.5" fill="url(#peterEyeGlow)" />
             <circle cx="38.8" cy="27.2" r="1.8" fill="#ffffff" />
-            <!-- $PETER Badge -->
             <rect x="10" y="53" width="44" height="9" rx="1.5" fill="#090d14" opacity="0.88" />
             <text x="32" y="60" text-anchor="middle" fill="#f8fafc" font-family="Arial, sans-serif" font-weight="bold" font-size="7.5" letter-spacing="0.5">$PETER</text>
           </svg>
@@ -814,7 +806,7 @@
     </div>
 
     <!-- LEFT PANEL (DESKTOP) / BOTTOM PANEL (MOBILE): QUBIC LIVE PRICE, TICK SPECS & 5 EXCHANGES -->
-    <aside id="xpLeftMarketPanel" class="xp-window order-2 xl:order-1 w-full max-w-[780px] xl:w-[275px] xl:shrink-0 transition-shadow duration-200 z-20">
+    <aside id="xpLeftMarketPanel" class="xp-window order-2 xl:order-1 w-full xl:max-w-[275px] xl:w-[275px] xl:shrink-0 transition-shadow duration-200 z-20">
       <div id="marketWindowTitlebar" class="xp-titlebar cursor-move" title="ลากแถบนี้เพื่อย้ายตำแหน่งหน้าต่างได้อิสระ">
         <div class="flex items-center gap-1.5 overflow-hidden pointer-events-none">
           <svg class="w-4 h-4 shrink-0"><use href="#qubic-logo-coin"></use></svg>
@@ -954,7 +946,7 @@
     </aside>
 
     <!-- TOP WINDOW (MOBILE) / CENTER WINDOW (DESKTOP): QUBIC CORE WALLET v0.1.0 -->
-    <div id="walletWindow" class="xp-window order-1 xl:order-2 w-full max-w-[780px] transition-shadow duration-200 z-20">
+    <div id="walletWindow" class="xp-window order-1 xl:order-2 w-full xl:max-w-[780px] transition-shadow duration-200 z-20">
       <div id="walletWindowTitlebar" class="xp-titlebar cursor-move" title="ลากแถบนี้เพื่อย้ายตำแหน่งหน้าต่างได้อิสระ">
         <div class="flex items-center gap-2 overflow-hidden pointer-events-none">
           <svg class="w-5 h-5 shrink-0" aria-label="Qubic Logo">
@@ -987,7 +979,7 @@
 
       <!-- Window Client Content -->
       <div id="walletBody">
-        <!-- Sticky Top Menus & Primary Actions on Mobile -->
+        <!-- Sticky Top Menus & Primary Actions -->
         <div class="xl:sticky xl:top-[32px] z-40 bg-[#ece9d8] shadow-sm">
           <!-- Menu Bar: File | Options | Help -->
           <div class="xp-menubar">
@@ -1503,7 +1495,7 @@
         </button>
       </div>
 
-      <!-- Center Brand Logo (Exact two vertical Qubic bars + "qubic wallet") -->
+      <!-- Center Brand Logo -->
       <div class="flex items-center gap-2">
         <svg viewBox="0 0 28 28" class="w-6 h-6">
           <rect x="6" y="4" width="5.5" height="15" rx="1" fill="#ffffff" />
@@ -1512,14 +1504,13 @@
         <span class="text-[19px] font-bold tracking-tight text-white">qubic <span class="text-[#23d3ee] font-normal">wallet</span></span>
       </div>
 
-      <!-- Right Tick & Exact Official Icons (Tick + Lock + Hammer/Governance + Globe) -->
+      <!-- Right Tick & Official Icons -->
       <div class="flex items-center gap-3.5 text-xs">
         <div class="hidden sm:flex items-center gap-1 font-mono text-[13px] text-white">
           <span class="text-slate-300">Tick:</span>
           <span id="modernHeaderTick" class="text-white font-semibold">93,164,244(25s)</span>
         </div>
 
-        <!-- Lock / Password Icon -->
         <button
           type="button"
           id="modernLockHeaderBtn"
@@ -1532,7 +1523,6 @@
           </svg>
         </button>
 
-        <!-- Governance / Quorum Gavel Icon -->
         <button
           type="button"
           onclick="openIdentityModal('generate')"
@@ -1544,7 +1534,6 @@
           </svg>
         </button>
 
-        <!-- Globe Icon -> Opens Official wallet.qubic.org -->
         <a
           href="https://wallet.qubic.org/"
           target="_blank"
@@ -1565,7 +1554,7 @@
     </header>
 
     <div class="flex-1 flex">
-      <!-- Left Navigation Sidebar (Exact 9 Menu Items from Official v4.26.4) -->
+      <!-- Left Navigation Sidebar -->
       <aside id="modernSidebar" class="hidden lg:flex w-60 bg-[#0d1720] border-r border-[#1b2834] flex-col justify-between shrink-0 z-30">
         <nav class="py-4 space-y-1">
           <div id="modNavDashboard" onclick="setModernTab('dashboard')" class="modern-sidebar-item active">
@@ -1635,7 +1624,6 @@
           </div>
         </div>
 
-        <!-- Search Input -->
         <div>
           <input
             id="modernSearchInput"
@@ -1646,7 +1634,6 @@
           />
         </div>
 
-        <!-- Action Bar -->
         <div class="flex flex-wrap items-center justify-between gap-4">
           <div class="flex items-center gap-4">
             <button
@@ -1676,12 +1663,8 @@
           </div>
         </div>
 
-        <!-- Cards Grid (Up to 15 Accounts - Exact v4.26.4 Card Design) -->
-        <div id="modernCardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          <!-- Populated dynamically by renderModernView() -->
-        </div>
+        <div id="modernCardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
 
-        <!-- Optional Address Table View -->
         <div id="modernAddressTableWrap" class="hidden bg-[#0f1922] border border-[#1f2e3d] rounded-xl overflow-x-auto">
           <table class="w-full text-left text-xs">
             <thead class="bg-[#14222e] text-slate-400 border-b border-[#1f2e3d]">
@@ -1697,7 +1680,6 @@
           </table>
         </div>
 
-        <!-- Recent Mainnet Transactions Section (Shown when Transactions tab is clicked or searched) -->
         <div id="modernTxSection" class="hidden bg-[#0f1922] border border-[#1f2e3d] rounded-xl overflow-hidden">
           <div class="px-5 py-3.5 border-b border-[#1f2e3d] flex items-center justify-between">
             <span class="font-semibold text-sm text-white">Recent Mainnet Transactions</span>
@@ -1756,9 +1738,7 @@
                 <span>เลือกกระเป๋าปลายทาง (My Accounts & Contacts)</span>
                 <button type="button" onclick="closeQuickRecipientMenu()" class="text-white hover:text-yellow-200 px-1">×</button>
               </div>
-              <div id="quickRecipientList" class="max-h-56 overflow-y-auto divide-y divide-gray-200">
-                <!-- Populated dynamically with My Accounts + Address Book -->
-              </div>
+              <div id="quickRecipientList" class="max-h-56 overflow-y-auto divide-y divide-gray-200"></div>
             </div>
           </div>
           <input
@@ -1888,7 +1868,6 @@
         </button>
       </div>
       <div class="p-4 space-y-3 text-[12px] max-h-[85vh] overflow-y-auto">
-        <!-- Active Seed Backup Box -->
         <div class="bg-[#f4f9f4] border border-emerald-400 p-2.5 space-y-1.5">
           <div class="flex items-center justify-between">
             <span class="font-bold text-emerald-900">Active Seed (<span id="modalActiveAccName">Account 1</span>):</span>
@@ -1906,7 +1885,6 @@
           </p>
         </div>
 
-        <!-- Generate Genuine Seed & Add Card -->
         <div class="bg-white border border-[#aca899] p-3 space-y-2">
           <div class="flex items-center justify-between">
             <span class="font-bold">1. สร้าง Seed ใหม่และเพิ่มการ์ดบัญชี (Generate New Account):</span>
@@ -1930,7 +1908,6 @@
           </div>
         </div>
 
-        <!-- Import Existing Seed or Public ID -->
         <form onsubmit="handleImportIdentity(event)" class="space-y-2 pt-1 border-t border-[#d4d0c8]">
           <div id="importErrorBox" class="hidden bg-red-100 border border-red-400 text-red-800 px-2 py-1 text-[11px]"></div>
           <label class="block font-bold">2. วาง Seed 55 ตัวอักษร หรือ Public ID 60 ตัวอักษร เพื่อเพิ่มแอคเค้า:</label>
@@ -1989,14 +1966,14 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 5: MASTER PASSWORD SETUP DIALOG (PBKDF2 + AES-256-GCM)          -->
+  <!-- MODAL 5: MASTER PASSWORD & FACE ID SETUP DIALOG                       -->
   <!-- ===================================================================== -->
   <div id="passwordModal" class="xp-modal-overlay hidden" onclick="closeModalOnBackdrop(event, 'passwordModal')">
     <div class="xp-window w-full max-w-[420px]" onclick="event.stopPropagation()">
       <div class="xp-titlebar">
         <div class="flex items-center gap-2">
           <span>🔒</span>
-          <span>Master Password — เข้ารหัส Seed 55 ตัวอักษร</span>
+          <span>Master Password & Face ID — เข้ารหัส Seed</span>
         </div>
         <button type="button" class="xp-cap-btn red" onclick="closeModal('passwordModal')">
           <svg width="10" height="10" viewBox="0 0 10 10">
@@ -2007,7 +1984,7 @@
       <form onsubmit="handleSaveMasterPassword(event)" class="p-4 space-y-3 text-[12px]">
         <div id="pwErrorBox" class="hidden bg-red-100 border border-red-400 text-red-800 px-2.5 py-1.5 text-[11px]"></div>
         <div class="bg-[#fffef4] border border-amber-300 p-2 text-[11px] text-amber-950">
-          ระบบจะเข้ารหัส <strong>55-char Seed</strong> ของทุกบัญชีด้วยมาตรฐาน <strong>PBKDF2 + AES-256-GCM</strong> ก่อนบันทึกลงเบราว์เซอร์ และล้าง Seed ออกจากหน่วยความจำทันทีเมื่อกดล็อกหน้าจอ
+          ระบบจะเข้ารหัส <strong>55-char Seed</strong> ของทุกบัญชีด้วยมาตรฐาน <strong>PBKDF2 + AES-256-GCM</strong> และรองรับการสแกนใบหน้า <strong>Face ID / Touch ID</strong> บนมือถือ
         </div>
         <div>
           <label class="block font-bold mb-1">ตั้งรหัสผ่านใหม่ (อย่างน้อย 4 ตัวอักษร):</label>
@@ -2042,14 +2019,14 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 6: LOCK SCREEN OVERLAY                                          -->
+  <!-- MODAL 6: LOCK SCREEN OVERLAY (PASSWORD + FACE ID SCANNER)             -->
   <!-- ===================================================================== -->
   <div id="walletLockScreen" class="xp-modal-overlay hidden" style="z-index: 200; background: rgba(6, 14, 24, 0.88);">
     <div class="xp-window w-full max-w-[380px]">
       <div class="xp-titlebar">
         <div class="flex items-center gap-2">
           <svg class="w-4 h-4"><use href="#qubic-logo-coin"></use></svg>
-          <span>Qubic Wallet Locked — กรอกรหัสผ่านเพื่อปลดล็อก</span>
+          <span>Qubic Wallet Locked — ปลดล็อกกระเป๋า</span>
         </div>
       </div>
       <form onsubmit="handleUnlockWallet(event)" class="p-4 space-y-3 text-[12px]">
@@ -2057,7 +2034,7 @@
           <svg class="w-11 h-11 shrink-0"><use href="#qubic-logo-coin"></use></svg>
           <div>
             <div class="font-bold text-sm">กระเป๋าถูกล็อกด้วย AES-256-GCM</div>
-            <div class="text-[11px] text-gray-600">กรอกรหัสผ่าน Master Password เพื่อถอดรหัส Seed และเข้าใช้งาน</div>
+            <div class="text-[11px] text-gray-600">สแกนใบหน้า Face ID หรือกรอกรหัสผ่านเพื่อเข้าใช้งาน</div>
           </div>
         </div>
         <div id="unlockErrorBox" class="hidden bg-red-100 border border-red-400 text-red-800 px-2.5 py-1.5 text-[11px]"></div>
@@ -2102,7 +2079,7 @@
           </div>
         </div>
         <p class="leading-relaxed text-gray-800">
-          Powered by <strong>@qubic-lib/qubic-ts-library</strong> (FourQ + KangarooTwelve) with live Mainnet RPC synchronization, feeless transfers, AES-256-GCM Seed encryption, custom wallpapers, and Winamp MP3/MP4 media player.
+          Powered by <strong>@qubic-lib/qubic-ts-library</strong> (FourQ + KangarooTwelve) with live Mainnet RPC synchronization, feeless transfers, AES-256-GCM Seed encryption, Face ID biometric unlock, custom wallpapers, and Winamp MP3/MP4 media player.
         </p>
         <div class="flex justify-end">
           <button type="button" class="xp-btn px-5" onclick="closeModal('aboutModal')">OK</button>
@@ -2179,7 +2156,6 @@
         </button>
       </div>
       <div class="p-4 space-y-3 text-[12px]">
-        <!-- Preset Wallpapers & Gradients -->
         <div>
           <label class="block font-bold mb-1.5">1. เลือกธีมสีพื้นหลังสำเร็จรูป:</label>
           <div class="grid grid-cols-3 gap-2">
@@ -2210,7 +2186,6 @@
           </div>
         </div>
 
-        <!-- Custom Solid Color Picker -->
         <div class="bg-[#f7f6ef] border border-[#aca899] p-2.5 flex items-center justify-between gap-2">
           <div>
             <div class="font-bold">2. เลือกสีพื้นหลังเองได้ตามใจชอบ:</div>
@@ -2224,7 +2199,6 @@
           </div>
         </div>
 
-        <!-- Upload Local Image or Image URL -->
         <div class="bg-white border border-[#7f9db9] p-2.5 space-y-2">
           <div class="font-bold">3. ใส่รูปภาพพื้นหลัง (อัปโหลดจากเครื่อง หรือ วางลิงก์รูปภาพ):</div>
           <div class="flex flex-wrap items-center gap-2">
@@ -2256,39 +2230,6 @@
   <input id="backupFileInput" type="file" accept=".json,application/json" class="hidden" onchange="handleImportBackupFile(event)" />
 
   <script>
-    // =========================================================================
-    // 4. Dual UI Version Switcher & Official Qubic Wallet Launcher
-    // =========================================================================
-    function openOfficialQubicWallet() {
-      closeAllMenus();
-      playRetroSound('click');
-      window.open('https://wallet.qubic.org/', '_blank', 'noopener');
-      setStatus('กำลังเปิดเว็บกระเป๋าเงินจริงของ Qubic (https://wallet.qubic.org/)...');
-    }
-
-    function switchUiVersion(version) {
-      closeAllMenus();
-      if (version === 'modern') {
-        openOfficialQubicWallet();
-        return;
-      }
-      state.uiVersion = 'xp';
-      saveState();
-      applyUiVersion();
-      playRetroSound('click');
-    }
-
-    function applyUiVersion() {
-      const xpView = document.getElementById('xpEditionView');
-      const xpBar = document.getElementById('xpTaskbar');
-      const modernView = document.getElementById('modernEditionView');
-
-      document.body.classList.remove('modern-active');
-      if (modernView) modernView.classList.add('hidden');
-      if (xpView) xpView.classList.remove('hidden');
-      if (xpBar) xpBar.classList.remove('hidden');
-    }
-
     // =========================================================================
     // 1. State Management & Real Qubic Cryptographic Helpers
     // =========================================================================
@@ -2565,6 +2506,7 @@
       if (remBtn) {
         remBtn.classList.toggle('hidden', !Boolean(state.encryptedVault));
       }
+      updateBiometricUI();
       document.getElementById('passwordModal').classList.remove('hidden');
       playRetroSound('click');
     }
@@ -2609,6 +2551,7 @@
       delete state.biometricVault;
       persistSanitizedState();
       updateSecurityButtonsUI();
+      updateBiometricUI();
       closeModal('passwordModal');
       playRetroSound('click');
       setStatus('ยกเลิกการล็อกรหัสผ่านและ Face ID เรียบร้อยแล้ว');
@@ -3001,11 +2944,22 @@
     }
 
     // =========================================================================
-    // 4. Dual UI Version Switcher (Retro XP v0.1.0 <-> Modern v4.26.4)
+    // 4. Dual UI Version Switcher & Official Qubic Wallet Launcher
     // =========================================================================
+    function openOfficialQubicWallet() {
+      closeAllMenus();
+      playRetroSound('click');
+      window.open('https://wallet.qubic.org/', '_blank', 'noopener');
+      setStatus('กำลังเปิดเว็บกระเป๋าเงินจริงของ Qubic (https://wallet.qubic.org/)...');
+    }
+
     function switchUiVersion(version) {
       closeAllMenus();
-      state.uiVersion = version === 'modern' ? 'modern' : 'xp';
+      if (version === 'modern') {
+        openOfficialQubicWallet();
+        return;
+      }
+      state.uiVersion = 'xp';
       saveState();
       applyUiVersion();
       playRetroSound('click');
@@ -3016,18 +2970,10 @@
       const xpBar = document.getElementById('xpTaskbar');
       const modernView = document.getElementById('modernEditionView');
 
-      if (state.uiVersion === 'modern') {
-        document.body.classList.add('modern-active');
-        xpView.classList.add('hidden');
-        xpBar.classList.add('hidden');
-        modernView.classList.remove('hidden');
-        renderModernView();
-      } else {
-        document.body.classList.remove('modern-active');
-        modernView.classList.add('hidden');
-        xpView.classList.remove('hidden');
-        xpBar.classList.remove('hidden');
-      }
+      document.body.classList.remove('modern-active');
+      if (modernView) modernView.classList.add('hidden');
+      if (xpView) xpView.classList.remove('hidden');
+      if (xpBar) xpBar.classList.remove('hidden');
     }
 
     function toggleModernMobileNav() {
@@ -3126,7 +3072,6 @@
                   </div>
                 </div>
 
-                <!-- 5 Official Cyan Action Icons Centered at Bottom of Card -->
                 <div class="pt-5 flex items-center justify-center gap-3.5 text-[#23d3ee]">
                   <button type="button" onclick="event.stopPropagation(); switchActiveAccount(${idx}); openSendModal()" title="Send / Payment" class="modern-card-action">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
@@ -4271,7 +4216,7 @@
       if (accounts.length > 0) {
         html += `<div class="bg-[#ece9d8] px-2.5 py-1 text-[10px] font-bold text-[#003399]">กระเป๋าของฉัน (My Wallets)</div>`;
         html += accounts
-          .map((acc, idx) => {
+          .map((acc) => {
             const isCurrent = acc.address === state.address;
             return `
               <div
@@ -4410,6 +4355,7 @@
       let originY = 0;
 
       function onDragStart(clientX, clientY) {
+        if (window.innerWidth < 1280) return;
         if (winId === 'walletWindow' && state.maximized) return;
         isDragging = true;
         bringWindowToFront(winEl);
@@ -4420,7 +4366,7 @@
       }
 
       function onDragMove(clientX, clientY) {
-        if (!isDragging) return;
+        if (!isDragging || window.innerWidth < 1280) return;
         const nextX = originX + (clientX - startClientX);
         const nextY = originY + (clientY - startClientY);
         winEl.dataset.dragX = String(nextX);
