@@ -2014,6 +2014,17 @@
           <label class="block font-bold mb-1">ยืนยันรหัสผ่านอีกครั้ง:</label>
           <input id="confirmMasterPwInput" type="password" required minlength="4" placeholder="••••••••" class="xp-input w-full" />
         </div>
+        <div id="biometricSetupRow" class="bg-[#eef6ff] border border-[#7f9db9] p-2.5 flex items-center justify-between gap-2">
+          <div>
+            <div class="font-bold text-[#003399]">👤 เปิดใช้งาน Face ID / สแกนใบหน้าบนมือถือ</div>
+            <div id="biometricStatusSubtext" class="text-[10.5px] text-gray-700">
+              บันทึก Passkey บนเครื่องนี้เพื่อใช้สแกนใบหน้า/นิ้วมือแทนการพิมพ์รหัส
+            </div>
+          </div>
+          <button type="button" id="registerBiometricBtn" onclick="registerBiometricPasskey()" class="xp-btn font-bold text-[#003399] shrink-0">
+            👤 ผูก Face ID
+          </button>
+        </div>
         <div class="flex items-center justify-between pt-2 border-t border-[#d4d0c8]">
           <button id="removePwBtn" type="button" onclick="removeMasterPassword()" class="hidden xp-btn text-red-700">
             ยกเลิกรหัสผ่าน
@@ -2050,8 +2061,17 @@
         <div>
           <input id="unlockPwInput" type="password" required placeholder="กรอกรหัสผ่านของคุณ..." class="xp-input w-full" />
         </div>
-        <div class="flex justify-end gap-2 pt-1">
-          <button type="submit" class="xp-btn font-bold px-5">🔓 ปลดล็อกกระเป๋า</button>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <button
+            type="button"
+            id="unlockFaceIdBtn"
+            onclick="unlockWithBiometricFaceId()"
+            class="hidden xp-btn font-bold text-[#003399] px-3.5 py-1.5 flex items-center gap-1.5"
+          >
+            <span>👤</span>
+            <span>สแกนใบหน้า / Face ID</span>
+          </button>
+          <button type="submit" class="xp-btn font-bold px-5 py-1.5 ml-auto">🔓 ปลดล็อกกระเป๋า</button>
         </div>
       </form>
     </div>
@@ -2583,11 +2603,189 @@
     function removeMasterPassword() {
       sessionMasterPassword = null;
       delete state.encryptedVault;
+      delete state.biometricVault;
       persistSanitizedState();
       updateSecurityButtonsUI();
       closeModal('passwordModal');
       playRetroSound('click');
-      setStatus('ยกเลิกการล็อกรหัสผ่านเรียบร้อยแล้ว');
+      setStatus('ยกเลิกการล็อกรหัสผ่านและ Face ID เรียบร้อยแล้ว');
+    }
+
+    // =========================================================================
+    // 1C. Mobile Face ID / Touch ID / Biometric Passkey (WebAuthn API)
+    // =========================================================================
+    function updateBiometricUI() {
+      const hasBio = Boolean(state.biometricVault && state.biometricVault.credentialId);
+      const subText = document.getElementById('biometricStatusSubtext');
+      const regBtn = document.getElementById('registerBiometricBtn');
+      const unlockFaceBtn = document.getElementById('unlockFaceIdBtn');
+
+      if (subText) {
+        subText.textContent = hasBio
+          ? '✅ ผูก Face ID / ลายนิ้วมือกับเครื่องนี้เรียบร้อยแล้ว'
+          : 'บันทึก Passkey บนเครื่องนี้เพื่อใช้สแกนใบหน้า/นิ้วมือแทนการพิมพ์รหัส';
+      }
+      if (regBtn) {
+        regBtn.textContent = hasBio ? '🔄 อัปเดต Face ID' : '👤 ผูก Face ID';
+      }
+      if (unlockFaceBtn) {
+        unlockFaceBtn.classList.toggle('hidden', !hasBio);
+      }
+    }
+
+    async function registerBiometricPasskey() {
+      const errBox = document.getElementById('pwErrorBox');
+      errBox.classList.add('hidden');
+
+      if (!window.PublicKeyCredential || !navigator.credentials) {
+        errBox.textContent = 'เบราว์เซอร์นี้ไม่รองรับการสแกนใบหน้า WebAuthn (แนะนำเปิดผ่าน Safari หรือ Chrome บนมือถือ)';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      const typedPw = document.getElementById('newMasterPwInput').value;
+      const confirmPw = document.getElementById('confirmMasterPwInput').value;
+      let activePw = sessionMasterPassword;
+
+      if (typedPw) {
+        if (typedPw.length < 4) {
+          errBox.textContent = 'กรุณากรอกรหัสผ่านอย่างน้อย 4 ตัวอักษรก่อนผูก Face ID';
+          errBox.classList.remove('hidden');
+          return;
+        }
+        if (typedPw !== confirmPw) {
+          errBox.textContent = 'รหัสผ่านทั้งสองช่องไม่ตรงกัน';
+          errBox.classList.remove('hidden');
+          return;
+        }
+        activePw = typedPw;
+      }
+
+      if (!activePw) {
+        errBox.textContent = 'กรุณาตั้งรหัสผ่าน Master Password ด้านบนก่อนกดผูก Face ID';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      try {
+        const challenge = window.crypto.getRandomValues(new Uint8Array(32));
+        const userId = window.crypto.getRandomValues(new Uint8Array(16));
+        const rpId = window.location.hostname || 'localhost';
+
+        const credential = await navigator.credentials.create({
+          publicKey: {
+            challenge,
+            rp: {
+              name: 'Qubic Core Wallet',
+              id: rpId
+            },
+            user: {
+              id: userId,
+              name: state.accountLabel || 'qubic-user',
+              displayName: 'Qubic Wallet Owner'
+            },
+            pubKeyCredParams: [
+              { type: 'public-key', alg: -7 },
+              { type: 'public-key', alg: -257 }
+            ],
+            authenticatorSelection: {
+              authenticatorAttachment: 'platform',
+              userVerification: 'required',
+              residentKey: 'preferred'
+            },
+            timeout: 60000
+          }
+        });
+
+        if (!credential || !credential.rawId) {
+          throw new Error('ไม่ได้รับการยืนยันใบหน้าจากอุปกรณ์');
+        }
+
+        const credIdB64 = bytesToB64(new Uint8Array(credential.rawId));
+        const deviceSecret = bytesToB64(window.crypto.getRandomValues(new Uint8Array(32)));
+        const salt = window.crypto.getRandomValues(new Uint8Array(16));
+        const iv = window.crypto.getRandomValues(new Uint8Array(12));
+        const wrapKey = await deriveAesKeyFromPassword(deviceSecret + ':' + credIdB64, salt);
+        const wrappedBuf = await window.crypto.subtle.encrypt(
+          { name: 'AES-GCM', iv },
+          wrapKey,
+          new TextEncoder().encode(activePw)
+        );
+
+        syncActiveAccountFromTopState();
+        const vault = await encryptSeedsVault(activePw, state.accounts);
+        sessionMasterPassword = activePw;
+        state.encryptedVault = vault;
+        state.biometricVault = {
+          credentialId: credIdB64,
+          deviceSecret,
+          salt: bytesToB64(salt),
+          iv: bytesToB64(iv),
+          wrappedPw: bytesToB64(new Uint8Array(wrappedBuf))
+        };
+
+        persistSanitizedState();
+        updateSecurityButtonsUI();
+        updateBiometricUI();
+        closeModal('passwordModal');
+        playRetroSound('coin');
+        setStatus('👤 ผูกสแกนใบหน้า (Face ID / Touch ID) สำเร็จ! ครั้งต่อไปกดสแกนใบหน้าเข้าได้ทันที');
+      } catch (err) {
+        errBox.textContent = 'ไม่สามารถผูก Face ID ได้: ' + (err.message || 'ผู้ใช้ยกเลิกหรืออุปกรณ์ไม่รองรับ');
+        errBox.classList.remove('hidden');
+      }
+    }
+
+    async function unlockWithBiometricFaceId() {
+      const errBox = document.getElementById('unlockErrorBox');
+      errBox.classList.add('hidden');
+
+      if (!state.biometricVault || !state.biometricVault.credentialId || !state.encryptedVault) {
+        errBox.textContent = 'ยังไม่ได้ตั้งค่า Face ID บนอุปกรณ์นี้ กรุณากรอกรหัสผ่านเพื่อปลดล็อก';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      try {
+        const challenge = window.crypto.getRandomValues(new Uint8Array(32));
+        const credIdBytes = b64ToBytes(state.biometricVault.credentialId);
+
+        const assertion = await navigator.credentials.get({
+          publicKey: {
+            challenge,
+            allowCredentials: [
+              {
+                type: 'public-key',
+                id: credIdBytes,
+                transports: ['internal']
+              }
+            ],
+            userVerification: 'required',
+            timeout: 60000
+          }
+        });
+
+        if (!assertion) {
+          throw new Error('การสแกนใบหน้าไม่สำเร็จ');
+        }
+
+        const salt = b64ToBytes(state.biometricVault.salt);
+        const iv = b64ToBytes(state.biometricVault.iv);
+        const wrappedPw = b64ToBytes(state.biometricVault.wrappedPw);
+        const wrapKey = await deriveAesKeyFromPassword(
+          state.biometricVault.deviceSecret + ':' + state.biometricVault.credentialId,
+          salt
+        );
+        const pwBuf = await window.crypto.subtle.decrypt({ name: 'AES-GCM', iv }, wrapKey, wrappedPw);
+        const recoveredPw = new TextDecoder().decode(pwBuf);
+
+        document.getElementById('unlockPwInput').value = recoveredPw;
+        await handleUnlockWallet({ preventDefault: () => {} });
+        setStatus('👤 สแกนใบหน้า Face ID ปลดล็อกกระเป๋าสำเร็จ!');
+      } catch (err) {
+        errBox.textContent = '⚠️ สแกนใบหน้าไม่สำเร็จ: ' + (err.message || 'กรุณาลองใหม่หรือกรอกรหัสผ่าน');
+        errBox.classList.remove('hidden');
+      }
     }
 
     function lockWalletNow() {
@@ -2605,10 +2803,15 @@
         });
       }
       renderAll();
+      updateBiometricUI();
       document.getElementById('unlockErrorBox').classList.add('hidden');
       document.getElementById('unlockPwInput').value = '';
       document.getElementById('walletLockScreen').classList.remove('hidden');
-      setTimeout(() => document.getElementById('unlockPwInput')?.focus(), 80);
+      if (state.biometricVault && state.biometricVault.credentialId) {
+        setTimeout(() => unlockWithBiometricFaceId(), 250);
+      } else {
+        setTimeout(() => document.getElementById('unlockPwInput')?.focus(), 80);
+      }
       playRetroSound('click');
       setStatus('🔒 ล็อกกระเป๋าและล้าง Seed ออกจากหน่วยความจำเรียบร้อยแล้ว');
     }
@@ -3124,6 +3327,7 @@
       if (sideEpoch) sideEpoch.textContent = `Epoch ${state.epoch}`;
 
       updateSecurityButtonsUI();
+      updateBiometricUI();
       renderModernView();
     }
 
@@ -4891,8 +5095,13 @@
         renderAll();
         applyUiVersion();
         updateTrayClock();
+        updateBiometricUI();
         document.getElementById('walletLockScreen').classList.remove('hidden');
-        setTimeout(() => document.getElementById('unlockPwInput')?.focus(), 80);
+        if (state.biometricVault && state.biometricVault.credentialId) {
+          setTimeout(() => unlockWithBiometricFaceId(), 300);
+        } else {
+          setTimeout(() => document.getElementById('unlockPwInput')?.focus(), 80);
+        }
         syncQubicNetwork(false);
         setInterval(updateTrayClock, 15000);
         setupAutoRefresh();
