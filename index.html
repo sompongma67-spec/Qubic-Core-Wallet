@@ -1192,8 +1192,11 @@
 
           <div class="flex flex-wrap items-center gap-2">
             <span class="w-[138px] shrink-0 text-gray-900">Balance:</span>
-            <div class="bg-white border border-[#d4d0c8] px-3 py-1 min-w-[145px] text-right font-bold text-[13px] shadow-inner">
-              <span id="balanceAmount">0</span> <span class="font-normal text-[11px] text-gray-600">QUBIC</span>
+            <div class="bg-white border border-[#d4d0c8] px-3 py-1 min-w-[155px] flex items-center justify-between gap-2 font-bold text-[13px] shadow-inner">
+              <svg class="w-4 h-4 shrink-0" aria-label="Qubic Coin"><use href="#qubic-logo-coin"></use></svg>
+              <div class="text-right">
+                <span id="balanceAmount">0</span> <span class="font-normal text-[11px] text-gray-600">QUBIC</span>
+              </div>
             </div>
             <div class="ml-auto flex flex-wrap items-center gap-2 text-[11px] text-gray-600">
               <span id="walletModeBadge" class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 border border-emerald-400 font-semibold">
@@ -1214,7 +1217,7 @@
                 </button>
                 <div
                   id="xpAccountDropdownMenu"
-                  class="hidden absolute right-0 mt-1 w-64 bg-white border border-[#808080] shadow-lg z-50 text-left"
+                  class="hidden fixed sm:absolute left-1/2 sm:left-auto -translate-x-1/2 sm:translate-x-0 sm:right-0 mt-1.5 w-[90vw] max-w-[300px] sm:w-64 bg-white border-2 border-[#0054e3] sm:border sm:border-[#808080] rounded-t-md sm:rounded-none shadow-2xl sm:shadow-lg z-[70] text-left"
                 >
                   <div class="bg-[#0054e3] text-white text-[11px] font-bold px-2.5 py-1 flex items-center justify-between">
                     <span>เลือกกระเป๋า (My Accounts)</span>
