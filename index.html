@@ -813,8 +813,8 @@
       </a>
     </div>
 
-    <!-- LEFT PANEL: QUBIC LIVE PRICE, TICK SPECS & 5 EXCHANGES -->
-    <aside id="xpLeftMarketPanel" class="xp-window w-full max-w-[780px] xl:w-[275px] xl:shrink-0 transition-shadow duration-200 z-20">
+    <!-- LEFT PANEL (DESKTOP) / BOTTOM PANEL (MOBILE): QUBIC LIVE PRICE, TICK SPECS & 5 EXCHANGES -->
+    <aside id="xpLeftMarketPanel" class="xp-window order-2 xl:order-1 w-full max-w-[780px] xl:w-[275px] xl:shrink-0 transition-shadow duration-200 z-20">
       <div id="marketWindowTitlebar" class="xp-titlebar cursor-move" title="ลากแถบนี้เพื่อย้ายตำแหน่งหน้าต่างได้อิสระ">
         <div class="flex items-center gap-1.5 overflow-hidden pointer-events-none">
           <svg class="w-4 h-4 shrink-0"><use href="#qubic-logo-coin"></use></svg>
@@ -953,8 +953,8 @@
       </div>
     </aside>
 
-    <!-- CENTER MAIN WINDOW: QUBIC CORE WALLET v0.1.0 -->
-    <div id="walletWindow" class="xp-window w-full max-w-[780px] transition-shadow duration-200 z-20">
+    <!-- TOP WINDOW (MOBILE) / CENTER WINDOW (DESKTOP): QUBIC CORE WALLET v0.1.0 -->
+    <div id="walletWindow" class="xp-window order-1 xl:order-2 w-full max-w-[780px] transition-shadow duration-200 z-20">
       <div id="walletWindowTitlebar" class="xp-titlebar cursor-move" title="ลากแถบนี้เพื่อย้ายตำแหน่งหน้าต่างได้อิสระ">
         <div class="flex items-center gap-2 overflow-hidden pointer-events-none">
           <svg class="w-5 h-5 shrink-0" aria-label="Qubic Logo">
@@ -988,7 +988,7 @@
       <!-- Window Client Content -->
       <div id="walletBody">
         <!-- Sticky Top Menus & Primary Actions on Mobile -->
-        <div class="sticky top-[calc(32px+env(safe-area-inset-top,0px))] z-40 bg-[#ece9d8] shadow-sm">
+        <div class="xl:sticky xl:top-[32px] z-40 bg-[#ece9d8] shadow-sm">
           <!-- Menu Bar: File | Options | Help -->
           <div class="xp-menubar">
             <div class="xp-menu-item" onclick="toggleMenu(event, 'menuFile')">
@@ -1091,66 +1091,6 @@
               </span>
             </div>
           </div>
-
-          <div class="xp-menu-item" onclick="toggleMenu(event, 'menuOptions')">
-            <u>O</u>ptions
-            <div id="menuOptions" class="xp-dropdown hidden" onclick="event.stopPropagation()">
-              <div class="xp-dropdown-item font-bold text-sky-800" onclick="openWallpaperModal()">
-                <span>🎨 เปลี่ยนพื้นหลัง / ใส่รูปภาพ (Wallpaper)...</span>
-              </div>
-              <div class="xp-dropdown-sep"></div>
-              <div class="xp-dropdown-item font-bold text-amber-800" onclick="openPasswordModal()">
-                <span id="passwordMenuLabel">🔒 Set Master Password (Encrypt Seeds)...</span>
-              </div>
-              <div class="xp-dropdown-item" onclick="lockWalletNow()">
-                <span>🔐 Lock Wallet Now</span>
-              </div>
-              <div class="xp-dropdown-sep"></div>
-              <div class="xp-dropdown-item" onclick="syncQubicNetwork(true)">
-                <span>Sync Qubic Mainnet RPC Now</span>
-                <span class="text-green-700 font-bold text-[10px]">●</span>
-              </div>
-              <div class="xp-dropdown-item" onclick="toggleSoundEffects()">
-                <span>Retro XP Sound Effects</span>
-                <span id="soundCheck" class="font-bold text-green-700">✓</span>
-              </div>
-              <div class="xp-dropdown-item" onclick="toggleAutoRefresh()">
-                <span>Auto-Refresh Mainnet Tick (15s)</span>
-                <span id="autoRefreshCheck" class="font-bold text-green-700">✓</span>
-              </div>
-              <div class="xp-dropdown-sep"></div>
-              <div class="xp-dropdown-item text-red-700" onclick="resetDemoWallet()">
-                <span>Reset & Generate Fresh Mainnet Wallet</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="xp-menu-item" onclick="toggleMenu(event, 'menuHelp')">
-            <u>H</u>elp
-            <div id="menuHelp" class="xp-dropdown hidden" onclick="event.stopPropagation()">
-              <div class="xp-dropdown-item" onclick="openAboutModal()">
-                <span>About Qubic Core Wallet</span>
-              </div>
-              <div class="xp-dropdown-item" onclick="window.open('https://wallet.qubic.org/', '_blank', 'noopener')">
-                <span>Open Official wallet.qubic.org ↗</span>
-              </div>
-              <div class="xp-dropdown-item" onclick="window.open('https://explorer.qubic.org/', '_blank', 'noopener')">
-                <span>Open Qubic Network Explorer ↗</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Right Network Status Indicator in Menu Bar -->
-          <div class="ml-auto flex items-center gap-2 pr-1 text-[11px] text-gray-700">
-            <span id="cryptoBadge" class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-semibold">
-              Crypto: Loading FourQ...
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-              <span id="rpcDot" class="w-2 h-2 rounded-full bg-amber-500 inline-block"></span>
-              <span id="rpcLabel" class="hidden sm:inline">Connecting Mainnet...</span>
-            </span>
-          </div>
-        </div>
 
           <!-- Action Toolbar -->
           <div class="px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-1.5 border-b border-[#d4d0c8]">
