@@ -3,7 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0054e3" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Qubic Wallet" />
   <title>Qubic — Qubic Core Wallet (v0.1.0 / v4.26.4)</title>
+
+  <!-- Dynamic PWA Manifest Link (Populated via JS Blob for Single-File GitHub Pages Installability) -->
+  <link id="qubicPwaManifest" rel="manifest" href="" />
 
   <!-- Embedded Qubic Glowing Coin Favicon (Replaces Browser Globe Icon Everywhere) -->
   <link
@@ -13,6 +20,7 @@
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3CradialGradient id='g1' cx='38%25' cy='28%25' r='70%25'%3E%3Cstop offset='0%25' stop-color='%231d3b4e'/%3E%3Cstop offset='55%25' stop-color='%230b1924'/%3E%3Cstop offset='100%25' stop-color='%23040a10'/%3E%3C/radialGradient%3E%3ClinearGradient id='g2' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23e8fbff'/%3E%3Cstop offset='50%25' stop-color='%2399ecff'/%3E%3Cstop offset='100%25' stop-color='%235bd4f8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='64' cy='64' r='62' fill='%2389b8d4'/%3E%3Ccircle cx='64' cy='64' r='58' fill='%23091622'/%3E%3Ccircle cx='64' cy='64' r='52' fill='url(%23g1)' stroke='%232e546c' stroke-width='2.5'/%3E%3Crect x='43' y='31' width='16' height='48' rx='1.5' fill='url(%23g2)'/%3E%3Crect x='67' y='31' width='16' height='66' rx='1.5' fill='url(%23g2)'/%3E%3C/svg%3E"
   />
   <link id="qubicFaviconPng" rel="shortcut icon" type="image/png" href="" />
+  <link id="qubicAppleTouchIcon" rel="apple-touch-icon" href="" />
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -955,6 +963,9 @@
                 <span>Restore Wallet (Import JSON)...</span>
               </div>
               <div class="xp-dropdown-sep"></div>
+              <div class="xp-dropdown-item font-bold text-emerald-800" onclick="triggerInstallPcApp()">
+                <span>💻 ติดตั้งลงเครื่อง PC (Install App)...</span>
+              </div>
               <div class="xp-dropdown-item" onclick="openOfficialQubicWallet()">
                 <span class="font-bold text-sky-700">เปิดเว็บกระเป๋า Qubic จริง (wallet.qubic.org) ↗</span>
               </div>
@@ -1061,6 +1072,16 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              id="installPcToolbarBtn"
+              onclick="triggerInstallPcApp()"
+              class="xp-btn text-[11px] py-0.5 px-2.5 font-bold text-emerald-900 flex items-center gap-1"
+              title="ติดตั้งแอปนี้ลงคอมพิวเตอร์ PC (สร้างไอคอนหน้าจอ Desktop)"
+            >
+              <span>💻 ติดตั้งลง PC</span>
+            </button>
+
             <button
               type="button"
               onclick="openOfficialQubicWallet()"
@@ -1364,6 +1385,11 @@
     <button type="button" class="xp-taskbar-item" onclick="openWallpaperModal()" title="เปลี่ยนสีพื้นหลังหรือใส่รูปภาพ">
       <span>🎨</span>
       <span>พื้นหลัง</span>
+    </button>
+
+    <button id="taskbarInstallPcBtn" type="button" class="xp-taskbar-item" onclick="triggerInstallPcApp()" title="ติดตั้งแอปนี้ลงคอมพิวเตอร์ PC">
+      <span>💻</span>
+      <span>ติดตั้งลง PC</span>
     </button>
 
     <div class="ml-auto flex items-center gap-2 text-white text-[11px] bg-[#0f8dea] border border-[#0a5eb5] px-2.5 h-[22px] rounded-sm shadow-inner">
@@ -1980,6 +2006,57 @@
         </p>
         <div class="flex justify-end">
           <button type="button" class="xp-btn px-5" onclick="closeModal('aboutModal')">OK</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 9: INSTALL ON PC (DESKTOP APP GUIDE & ONE-CLICK INSTALLER)      -->
+  <!-- ===================================================================== -->
+  <div id="installPcModal" class="xp-modal-overlay hidden" onclick="closeModalOnBackdrop(event, 'installPcModal')">
+    <div class="xp-window w-full max-w-[460px]" onclick="event.stopPropagation()">
+      <div class="xp-titlebar">
+        <div class="flex items-center gap-2">
+          <span>💻</span>
+          <span>Install Qubic Core Wallet on PC (ติดตั้งลงคอมพิวเตอร์)</span>
+        </div>
+        <button type="button" class="xp-cap-btn red" onclick="closeModal('installPcModal')">
+          <svg width="10" height="10" viewBox="0 0 10 10">
+            <path d="M2 2 L8 8 M8 2 L2 8" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-4 space-y-3 text-[12px]">
+        <div class="flex items-center gap-3 bg-[#f7f6ef] border border-[#aca899] p-2.5">
+          <svg class="w-11 h-11 shrink-0"><use href="#qubic-logo-coin"></use></svg>
+          <div>
+            <div class="font-bold text-[13px] text-[#003399]">ติดตั้งเป็นแอปบน Windows / Mac / Linux</div>
+            <div class="text-[11px] text-gray-700">สร้างไอคอนบนหน้าจอ Desktop และเปิดใช้งานเป็นหน้าต่างแอปแยกอิสระ (ไม่ต้องเห็นแถบเบราว์เซอร์)</div>
+          </div>
+        </div>
+
+        <div id="installNativePromptBox" class="hidden bg-emerald-50 border border-emerald-400 p-2.5 text-center space-y-2">
+          <div class="font-bold text-emerald-900">✅ เบราว์เซอร์ของคุณพร้อมติดตั้งแอปนี้ทันที!</div>
+          <button type="button" onclick="confirmNativePwaInstall()" class="xp-btn font-bold text-emerald-900 px-5 py-1.5">
+            🚀 คลิกเพื่อติดตั้งลง PC ทันที (Install Now)
+          </button>
+        </div>
+
+        <div id="installManualGuideBox" class="bg-white border border-[#7f9db9] p-3 space-y-2 text-[11.5px]">
+          <div class="font-bold text-gray-900">วิธีติดตั้งด้วย 2 คลิกบน Google Chrome หรือ Microsoft Edge:</div>
+          <ol class="list-decimal pl-5 space-y-1.5 text-gray-800">
+            <li>สังเกตที่มุมขวาสุดของ <strong>แถบที่อยู่เว็บ (Address Bar ด้านบน)</strong> จะมีไอคอนรูป <strong>จอคอมพิวเตอร์มีลูกศรชี้ลง (⊕ / Install Qubic Core Wallet)</strong></li>
+            <li>คลิกที่ไอคอนนั้น แล้วกดปุ่ม <strong>"Install" (ติดตั้ง)</strong></li>
+            <li>ระบบจะสร้างไอคอน <strong>Qubic Core Wallet</strong> บนหน้าจอ Desktop และ Start Menu ทันที!</li>
+          </ol>
+          <div class="text-[10.5px] text-gray-500 pt-1 border-t border-gray-200">
+            * หรือกดปุ่ม <strong>⋮ (เมนูมุมขวาบนของ Chrome/Edge) → Cast, save, and share → Install page as app...</strong>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" class="xp-btn font-bold px-4" onclick="closeModal('installPcModal')">เข้าใจแล้ว (Close)</button>
         </div>
       </div>
     </div>
@@ -4575,21 +4652,129 @@
     }
 
     // =========================================================================
-    // 9. Initialize App on Window Load
+    // 9. PWA Desktop Installation Engine (One-Click Install to PC)
     // =========================================================================
+    let deferredInstallPrompt = null;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const tbBtn = document.getElementById('installPcToolbarBtn');
+      const barBtn = document.getElementById('taskbarInstallPcBtn');
+      if (tbBtn) tbBtn.classList.add('ring-2', 'ring-emerald-400');
+      if (barBtn) barBtn.classList.add('ring-1', 'ring-emerald-300');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      closeModal('installPcModal');
+      playRetroSound('coin');
+      setStatus('✅ ติดตั้ง Qubic Core Wallet ลงเครื่อง PC เรียบร้อยแล้ว!');
+    });
+
+    async function triggerInstallPcApp() {
+      closeAllMenus();
+      playRetroSound('click');
+
+      if (deferredInstallPrompt) {
+        try {
+          deferredInstallPrompt.prompt();
+          const choiceResult = await deferredInstallPrompt.userChoice;
+          if (choiceResult && choiceResult.outcome === 'accepted') {
+            setStatus('✅ กำลังติดตั้ง Qubic Core Wallet ลงเครื่อง PC...');
+          }
+          deferredInstallPrompt = null;
+          return;
+        } catch (_) {}
+      }
+
+      const nativeBox = document.getElementById('installNativePromptBox');
+      if (nativeBox) {
+        nativeBox.classList.toggle('hidden', !Boolean(deferredInstallPrompt));
+      }
+      document.getElementById('installPcModal').classList.remove('hidden');
+    }
+
+    async function confirmNativePwaInstall() {
+      if (!deferredInstallPrompt) return;
+      try {
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        closeModal('installPcModal');
+      } catch (_) {}
+    }
+
+    function registerQubicPwaSupport(icon192DataUrl, icon512DataUrl) {
+      try {
+        const startUrl = window.location.href.split('#')[0];
+        const manifestObj = {
+          name: 'Qubic Core Wallet (Retro XP & Modern Edition)',
+          short_name: 'Qubic Wallet',
+          description: 'Official-Compatible Qubic Mainnet Cryptographic Wallet & Market Suite',
+          start_url: startUrl,
+          scope: './',
+          display: 'standalone',
+          orientation: 'any',
+          background_color: '#091622',
+          theme_color: '#0054e3',
+          icons: [
+            {
+              src: icon192DataUrl,
+              sizes: '192x192',
+              type: 'image/png',
+              purpose: 'any maskable'
+            },
+            {
+              src: icon512DataUrl,
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any maskable'
+            }
+          ]
+        };
+
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        const manifestUrl = URL.createObjectURL(manifestBlob);
+        const manifestLink = document.getElementById('qubicPwaManifest');
+        if (manifestLink) manifestLink.href = manifestUrl;
+
+        if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+          const swCode = `
+            self.addEventListener('install', (e) => self.skipWaiting());
+            self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+            self.addEventListener('fetch', (e) => {
+              e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        }
+      } catch (_) {}
+    }
+
     function installQubicBrowserFavicon() {
       try {
         const svgLink = document.getElementById('qubicFaviconSvg');
         const pngLink = document.getElementById('qubicFaviconPng');
+        const appleLink = document.getElementById('qubicAppleTouchIcon');
         if (!svgLink || !pngLink) return;
         const img = new Image();
         img.onload = () => {
-          const canvas = document.createElement('canvas');
-          canvas.width = 64;
-          canvas.height = 64;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, 64, 64);
-          pngLink.href = canvas.toDataURL('image/png');
+          const renderIconPng = (sz) => {
+            const c = document.createElement('canvas');
+            c.width = sz;
+            c.height = sz;
+            c.getContext('2d').drawImage(img, 0, 0, sz, sz);
+            return c.toDataURL('image/png');
+          };
+          const png64 = renderIconPng(64);
+          const png192 = renderIconPng(192);
+          const png512 = renderIconPng(512);
+          pngLink.href = png64;
+          if (appleLink) appleLink.href = png192;
+          registerQubicPwaSupport(png192, png512);
         };
         img.src = svgLink.href;
       } catch (_) {}
