@@ -1107,13 +1107,32 @@
                 <span>Send Coins</span>
               </button>
 
-              <button type="button" class="xp-tool-btn font-bold text-emerald-900" onclick="openTradeModal('buy')" title="เปิดหน้าต่างซื้อขายคู่เทรด USDT / QUBIC">
-                <svg width="20" height="20" viewBox="0 0 24 24">
-                  <circle cx="12" cy="12" r="9.5" fill="#26a17b" stroke="#115e46" stroke-width="1.4" />
-                  <path d="M7.5 8h9v2.2h-3.3v6.3h-2.4v-6.3H7.5V8z" fill="#ffffff" />
-                </svg>
-                <span>Trade USDT/QUBIC</span>
-              </button>
+              <div class="relative inline-block">
+                <button type="button" class="xp-tool-btn font-bold text-emerald-900" onclick="toggleTradeExchangeMenu(event)" title="เลือกกระดานเทรดจริงคู่ USDT / QUBIC">
+                  <svg width="20" height="20" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="9.5" fill="#26a17b" stroke="#115e46" stroke-width="1.4" />
+                    <path d="M7.5 8h9v2.2h-3.3v6.3h-2.4v-6.3H7.5V8z" fill="#ffffff" />
+                  </svg>
+                  <span>Trade USDT/QUBIC ▼</span>
+                </button>
+                <div id="tradeExchangeDropdown" onclick="event.stopPropagation()" class="hidden absolute left-0 top-full mt-1 w-60 bg-white border-2 border-[#0054e3] shadow-xl z-50 rounded-sm overflow-hidden">
+                  <div class="bg-[#0054e3] text-white px-2.5 py-1 text-[11px] font-bold">
+                    เลือกกระดานเทรดจริง (QUBIC / USDT)
+                  </div>
+                  <a href="https://www.mexc.com/exchange/QUBIC_USDT" target="_blank" rel="noopener" onclick="closeAllMenus(); playRetroSound('click');" class="px-3 py-2 text-[11.5px] flex items-center justify-between hover:bg-[#316ac5] hover:text-white text-black no-underline border-b border-gray-200">
+                    <span class="font-bold">🟢 MEXC (QUBIC/USDT)</span>
+                    <span class="text-[10px]">เปิดเทรด ↗</span>
+                  </a>
+                  <a href="https://www.gate.io/trade/QUBIC_USDT" target="_blank" rel="noopener" onclick="closeAllMenus(); playRetroSound('click');" class="px-3 py-2 text-[11.5px] flex items-center justify-between hover:bg-[#316ac5] hover:text-white text-black no-underline border-b border-gray-200">
+                    <span class="font-bold">🔵 Gate.io (QUBIC/USDT)</span>
+                    <span class="text-[10px]">เปิดเทรด ↗</span>
+                  </a>
+                  <a href="https://safetrade.com/exchange/QUBIC-USDT" target="_blank" rel="noopener" onclick="closeAllMenus(); playRetroSound('click');" class="px-3 py-2 text-[11.5px] flex items-center justify-between hover:bg-[#316ac5] hover:text-white text-black no-underline">
+                    <span class="font-bold">🔷 SafeTrade (QUBIC/USDT)</span>
+                    <span class="text-[10px]">เปิดเทรด ↗</span>
+                  </a>
+                </div>
+              </div>
 
               <button type="button" class="xp-tool-btn" onclick="openAddressBookModal()">
                 <svg width="20" height="20" viewBox="0 0 24 24">
@@ -1161,9 +1180,6 @@
               <button type="button" class="xp-btn text-[11px] py-0.5 px-2" onclick="openIdentityModal('import')">
                 Switch ID / Seed
               </button>
-              <button type="button" class="xp-btn text-[11px] py-0.5 px-2 font-bold text-emerald-900 bg-[#e8faf2]" onclick="openUsdtDepositModal()" title="เปิด QR Code เลือกเครือข่ายเพื่อเติมเหรียญ USDT">
-                📲 เติม USDT
-              </button>
             </div>
           </div>
         </div>
@@ -1191,22 +1207,11 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <span class="w-36 shrink-0 text-black">Balance:</span>
-              <div class="xp-input w-[165px] sm:w-[180px] flex items-center justify-between bg-[#f9f9f6]">
+              <div class="xp-input w-[210px] sm:w-[230px] flex items-center justify-between bg-[#f9f9f6]">
                 <svg class="w-4 h-4 shrink-0"><use href="#qubic-logo-coin"></use></svg>
                 <div class="text-right">
                   <span id="balanceAmount" class="font-bold text-[12.5px]">0</span>
                   <span class="text-[11px] text-gray-600 ml-1">QUBIC</span>
-                </div>
-              </div>
-              <div
-                onclick="openTradeModal('buy')"
-                title="คลิกเพื่อซื้อขาย USDT / QUBIC"
-                class="xp-input w-[125px] flex items-center justify-between bg-[#f2fbf7] border-[#26a17b] cursor-pointer hover:bg-[#e5f7ef]"
-              >
-                <span class="w-4 h-4 rounded-full bg-[#26a17b] text-white inline-flex items-center justify-center text-[10px] font-bold shrink-0">₮</span>
-                <div class="text-right">
-                  <span id="usdtBalanceAmount" class="font-bold text-[12px] text-emerald-900">0.00</span>
-                  <span class="text-[10px] text-emerald-700 ml-0.5">USDT</span>
                 </div>
               </div>
             </div>
@@ -1459,7 +1464,7 @@
       <span>Qubic</span>
     </button>
 
-    <button type="button" class="xp-taskbar-item" onclick="openTradeModal('buy')" title="เปิดคู่เทรด USDT / QUBIC">
+    <button type="button" class="xp-taskbar-item" onclick="openTradeModal()" title="เปิดคู่เทรดจริง USDT / QUBIC บน MEXC / Gate.io / SafeTrade">
       <span class="w-3.5 h-3.5 rounded-full bg-[#26a17b] text-white inline-flex items-center justify-center text-[9px] font-bold">₮</span>
       <span class="sm:hidden">Trade</span>
       <span class="hidden sm:inline">USDT/QUBIC</span>
@@ -1492,14 +1497,14 @@
   </footer>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 10: USDT / QUBIC SPOT TRADE & INSTANT SWAP DIALOG               -->
+  <!-- MODAL 10: REAL EXCHANGE LAUNCHER (MEXC / GATE.IO / SAFETRADE)         -->
   <!-- ===================================================================== -->
   <div id="tradeModal" class="xp-modal-overlay hidden" onclick="closeModalOnBackdrop(event, 'tradeModal')">
-    <div class="xp-window w-full max-w-[495px]" onclick="event.stopPropagation()">
+    <div class="xp-window w-full max-w-[440px]" onclick="event.stopPropagation()">
       <div class="xp-titlebar">
         <div class="flex items-center gap-2">
           <svg class="w-4 h-4"><use href="#qubic-logo-coin"></use></svg>
-          <span>Qubic Spot Exchange — คู่เทรด USDT / QUBIC</span>
+          <span>Trade USDT / QUBIC — เลือกกระดานเทรดจริง</span>
         </div>
         <button type="button" class="xp-cap-btn red" onclick="closeModal('tradeModal')">
           <svg width="10" height="10" viewBox="0 0 10 10">
@@ -1508,169 +1513,42 @@
         </button>
       </div>
 
-      <div class="p-3.5 space-y-3 text-[12px]">
-        <!-- Pair Header & Live Price -->
-        <div class="bg-[#091622] text-white border border-[#2e546c] p-2.5 rounded space-y-2">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <div class="flex items-center -space-x-1.5">
-                <span class="w-6 h-6 rounded-full bg-[#26a17b] border border-white text-white inline-flex items-center justify-center font-bold text-xs z-10">₮</span>
-                <svg class="w-6 h-6"><use href="#qubic-logo-coin"></use></svg>
-              </div>
-              <div>
-                <div class="flex items-center gap-1.5">
-                  <span class="font-bold text-[13px] text-[#99ecff]">USDT / QUBIC Spot</span>
-                  <button
-                    type="button"
-                    onclick="openUsdtDepositModal()"
-                    class="px-2 py-0.5 rounded bg-[#26a17b] hover:bg-[#1f8a68] text-white border border-emerald-300 text-[10px] font-bold shadow cursor-pointer transition"
-                    title="เปิด QR Code และเลือกเครือข่ายเพื่อเติม USDT เข้ามาซื้อ"
-                  >
-                    + เติม USDT (QR)
-                  </button>
-                </div>
-                <div id="tradeActiveExchangeSource" class="text-[10px] text-slate-300">อ้างอิงราคา: MEXC Live • 0% Fee</div>
-              </div>
-            </div>
-            <div class="text-right font-mono">
-              <div id="tradeLiveRateDisplay" class="text-[13px] font-bold text-[#39ff14]">1 QUBIC = $0.00000027</div>
-              <div id="tradeInverseRateDisplay" class="text-[10px] text-cyan-200">1 USDT ≈ 3,703,703 QUBIC</div>
+      <div class="p-3.5 space-y-2.5 text-[12px]">
+        <div class="bg-[#091622] text-white border border-[#2e546c] p-2.5 rounded flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-[#26a17b] border border-white text-white inline-flex items-center justify-center font-bold text-xs">₮</span>
+            <div>
+              <div class="font-bold text-[13px] text-[#99ecff]">QUBIC / USDT Spot</div>
+              <div class="text-[10px] text-slate-300">ซื้อขายจริงบนกระดานแลกเปลี่ยนชั้นนำ</div>
             </div>
           </div>
-
-          <!-- Account USDT & QUBIC Balance Strip inside Trade Modal -->
-          <div class="grid grid-cols-2 gap-1.5 bg-[#0e2233] border border-[#1c384a] px-2 py-1.5 rounded text-[11px]">
-            <div class="flex items-center justify-between">
-              <span class="text-slate-300">ยอด USDT:</span>
-              <span class="font-mono font-bold text-emerald-300"><span id="tradeModalUsdtBal">0.00</span> USDT</span>
-            </div>
-            <div class="flex items-center justify-between border-l border-[#1c384a] pl-2">
-              <span class="text-slate-300">ยอด QUBIC:</span>
-              <span class="font-mono font-bold text-cyan-300"><span id="tradeModalQubicBal">0</span> QUBIC</span>
-            </div>
-          </div>
-
-          <!-- Exchange Price Reference Switcher -->
-          <div class="pt-1.5 border-t border-[#1c384a] flex flex-wrap items-center justify-between gap-1">
-            <span class="text-[10px] text-cyan-200 font-semibold">สลับกระดานอ้างอิง:</span>
-            <div class="flex flex-wrap items-center gap-1">
-              <button type="button" id="exRefBtn_AUTO" onclick="selectTradeExchangeRef('AUTO')" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#23d3ee] text-[#05111a] cursor-pointer">Auto</button>
-              <button type="button" id="exRefBtn_MEXC" onclick="selectTradeExchangeRef('MEXC')" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#132938] text-slate-200 hover:bg-[#1e3f56] cursor-pointer">MEXC</button>
-              <button type="button" id="exRefBtn_GATE" onclick="selectTradeExchangeRef('GATE')" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#132938] text-slate-200 hover:bg-[#1e3f56] cursor-pointer">Gate.io</button>
-              <button type="button" id="exRefBtn_BITGET" onclick="selectTradeExchangeRef('BITGET')" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#132938] text-slate-200 hover:bg-[#1e3f56] cursor-pointer">Bitget</button>
-              <button type="button" id="exRefBtn_COINEX" onclick="selectTradeExchangeRef('COINEX')" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#132938] text-slate-200 hover:bg-[#1e3f56] cursor-pointer">CoinEx</button>
-              <button type="button" id="exRefBtn_SAFETRADE" onclick="selectTradeExchangeRef('SAFETRADE')" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#132938] text-slate-200 hover:bg-[#1e3f56] cursor-pointer">SafeTrade</button>
-            </div>
+          <div class="text-right font-mono">
+            <div id="tradeLiveRateDisplay" class="text-[13px] font-bold text-[#39ff14]">$0.00000027</div>
+            <div class="text-[10px] text-cyan-200">Live Price</div>
           </div>
         </div>
 
-        <!-- Buy / Sell Mode Tabs -->
-        <div class="grid grid-cols-2 gap-1.5 bg-[#dfd9c8] p-1 border border-[#aca899]">
-          <button
-            type="button"
-            id="tradeTabBuyBtn"
-            onclick="setTradeSide('buy')"
-            class="py-1.5 font-bold text-center rounded-sm bg-emerald-600 text-white shadow cursor-pointer transition"
-          >
-            🟢 ซื้อ QUBIC (ใช้ USDT ซื้อ)
-          </button>
-          <button
-            type="button"
-            id="tradeTabSellBtn"
-            onclick="setTradeSide('sell')"
-            class="py-1.5 font-bold text-center rounded-sm bg-[#ece9d8] text-gray-800 hover:bg-white cursor-pointer transition"
-          >
-            🔴 ขาย QUBIC (รับเป็น USDT)
-          </button>
+        <div class="space-y-1.5">
+          <a href="https://www.mexc.com/exchange/QUBIC_USDT" target="_blank" rel="noopener" onclick="closeModal('tradeModal'); playRetroSound('click');" class="xp-btn w-full py-2 px-3 flex items-center justify-between no-underline text-black font-bold">
+            <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> MEXC Global (QUBIC / USDT)</span>
+            <span class="text-[#0054e3]">เปิดหน้าเทรด ↗</span>
+          </a>
+          <a href="https://www.gate.io/trade/QUBIC_USDT" target="_blank" rel="noopener" onclick="closeModal('tradeModal'); playRetroSound('click');" class="xp-btn w-full py-2 px-3 flex items-center justify-between no-underline text-black font-bold">
+            <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span> Gate.io (QUBIC / USDT)</span>
+            <span class="text-[#0054e3]">เปิดหน้าเทรด ↗</span>
+          </a>
+          <a href="https://safetrade.com/exchange/QUBIC-USDT" target="_blank" rel="noopener" onclick="closeModal('tradeModal'); playRetroSound('click');" class="xp-btn w-full py-2 px-3 flex items-center justify-between no-underline text-black font-bold">
+            <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span> SafeTrade (QUBIC / USDT)</span>
+            <span class="text-[#0054e3]">เปิดหน้าเทรด ↗</span>
+          </a>
         </div>
 
-        <!-- Trade Execution Form -->
-        <form onsubmit="handleExecuteSpotTrade(event)" class="space-y-2.5">
-          <div id="tradeErrorBox" class="hidden bg-red-100 border border-red-400 text-red-800 px-2.5 py-1.5 text-[11px]"></div>
+        <div class="bg-[#f7f6ef] border border-[#aca899] p-2 text-[11px] text-gray-700">
+          💡 หลังซื้อ <strong>QUBIC</strong> บนกระดานเทรดเสร็จแล้ว สามารถกดถอน (Withdraw) เหรียญ QUBIC มาเข้าที่ <strong>Your Qubic Address (60 ตัวอักษร)</strong> ของกระเป๋านี้ได้ทันทีครับ
+        </div>
 
-          <div>
-            <div class="flex items-center justify-between mb-1">
-              <label id="tradePayInputLabel" for="tradePayAmountInput" class="font-bold">จำนวน USDT ที่ต้องการจ่าย (Pay USDT):</label>
-              <div class="flex items-center gap-1">
-                <button type="button" onclick="setTradePercent(25)" class="xp-btn py-0 px-1.5 text-[10px]">25%</button>
-                <button type="button" onclick="setTradePercent(50)" class="xp-btn py-0 px-1.5 text-[10px]">50%</button>
-                <button type="button" onclick="setTradePercent(75)" class="xp-btn py-0 px-1.5 text-[10px]">75%</button>
-                <button type="button" onclick="setTradePercent(100)" class="xp-btn py-0 px-1.5 text-[10px] font-bold">MAX</button>
-              </div>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <input
-                id="tradePayAmountInput"
-                type="number"
-                step="any"
-                min="0"
-                required
-                oninput="recalculateSpotTrade()"
-                placeholder="0.00"
-                class="xp-input flex-1 font-mono text-[13px] text-right font-bold"
-              />
-              <span id="tradePayUnitBadge" class="bg-[#ece9d8] border border-[#7f9db9] px-2.5 py-1 font-mono font-bold text-[11px] w-16 text-center">
-                USDT
-              </span>
-            </div>
-          </div>
-
-          <div>
-            <label id="tradeReceiveInputLabel" for="tradeReceiveAmountOutput" class="block font-bold mb-1">จำนวน QUBIC ที่จะได้รับโดยประมาณ (Receive QUBIC):</label>
-            <div class="flex items-center gap-1.5">
-              <input
-                id="tradeReceiveAmountOutput"
-                type="text"
-                readonly
-                value="0"
-                class="xp-input flex-1 font-mono text-[13px] text-right font-bold bg-[#f5f9ff] text-[#003399]"
-              />
-              <span id="tradeReceiveUnitBadge" class="bg-[#ece9d8] border border-[#7f9db9] px-2.5 py-1 font-mono font-bold text-[11px] w-16 text-center">
-                QUBIC
-              </span>
-            </div>
-          </div>
-
-          <div class="flex items-center justify-between pt-2 border-t border-[#d4d0c8]">
-            <a href="https://www.mexc.com/exchange/QUBIC_USDT" target="_blank" rel="noopener" class="text-[11px] text-[#0054e3] underline">
-              เปิดกราฟ MEXC (QUBIC/USDT) ↗
-            </a>
-            <div class="flex items-center gap-2">
-              <button id="tradeSubmitBtn" type="submit" class="xp-btn font-bold px-4 py-1 text-emerald-900">
-                ⚡ ยืนยันซื้อ QUBIC ทันที
-              </button>
-              <button type="button" class="xp-btn px-3 py-1" onclick="closeModal('tradeModal')">ปิด</button>
-            </div>
-          </div>
-        </form>
-
-        <!-- Real Cross-Chain Instant Swap Box (USDT -> Real QUBIC Mainnet Address) -->
-        <div class="bg-[#eef6ff] border border-[#5b87bd] p-2.5 space-y-1.5 text-[11px]">
-          <div class="flex items-center justify-between">
-            <span class="font-bold text-[#003399]">🌐 สวอปซื้อ QUBIC จริงเข้ากระเป๋านี้ (ไม่ต้องสมัคร CEX):</span>
-            <span class="px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 border border-emerald-300 text-[9.5px] font-bold">Mainnet จริง</span>
-          </div>
-          <div class="text-[10.5px] text-gray-700">
-            ส่ง <strong>USDT (TRC20/BEP20/ERC20)</strong> ผ่านผู้ให้บริการแลกเปลี่ยนข้ามเชน โดยล็อกปลายทางเข้า <strong>Your Qubic Address</strong> ของคุณอัตโนมัติ:
-          </div>
-          <div class="grid grid-cols-2 gap-1.5 pt-0.5">
-            <button
-              type="button"
-              onclick="launchRealCrossChainSwap('changenow')"
-              class="xp-btn py-1 px-2 font-bold text-[#003399] flex items-center justify-center gap-1"
-              title="เปิด ChangeNOW เพื่อโอน USDT และรับ QUBIC จริงเข้ากระเป๋านี้"
-            >
-              <span>🔄 สวอปผ่าน ChangeNOW ↗</span>
-            </button>
-            <button
-              type="button"
-              onclick="launchRealCrossChainSwap('simpleswap')"
-              class="xp-btn py-1 px-2 font-bold text-emerald-900 flex items-center justify-center gap-1"
-              title="เปิด SimpleSwap เพื่อโอน USDT และรับ QUBIC จริงเข้ากระเป๋านี้"
-            >
-              <span>🔄 สวอปผ่าน SimpleSwap ↗</span>
-            </button>
-          </div>
+        <div class="text-right">
+          <button type="button" class="xp-btn px-3.5 py-1" onclick="closeModal('tradeModal')">ปิด</button>
         </div>
       </div>
     </div>
@@ -2987,7 +2865,6 @@
     function renderAll() {
       const addrInputEl = document.getElementById('qubicAddressInput');
       const balAmountEl = document.getElementById('balanceAmount');
-      const usdtBalEl = document.getElementById('usdtBalanceAmount');
       if (addrInputEl) addrInputEl.value = state.address;
       if (balAmountEl) balAmountEl.textContent = formatNumber(state.balance);
       if (usdtBalEl) usdtBalEl.textContent = Number(state.usdtBalance ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -4099,11 +3976,13 @@
       document.querySelectorAll('.xp-dropdown').forEach((el) => el.classList.add('hidden'));
       closeXpAccountDropdown();
       closeQuickRecipientMenu();
+      const tradeMenu = document.getElementById('tradeExchangeDropdown');
+      if (tradeMenu) tradeMenu.classList.add('hidden');
     }
 
-    function toggleXpAccountDropdown(event) {
+    function toggleTradeExchangeMenu(event) {
       if (event) event.stopPropagation();
-      const menu = document.getElementById('xpAccountDropdownMenu');
+      const menu = document.getElementById('tradeExchangeDropdown');
       if (!menu) return;
       const wasHidden = menu.classList.contains('hidden');
       closeAllMenus();
@@ -4241,618 +4120,19 @@
     }
 
     // =========================================================================
-    // 8A. Draggable XP Windows (Drag Titlebar to Move & Save Position)
+    // 8C. Real Exchange Pair Launcher (MEXC / Gate.io / SafeTrade)
     // =========================================================================
-    let topWindowZIndex = 25;
-
-    function bringWindowToFront(winEl) {
-      if (!winEl) return;
-      topWindowZIndex = topWindowZIndex >= 60 ? 25 : topWindowZIndex + 1;
-      winEl.style.zIndex = String(topWindowZIndex);
-    }
-
-    function makeXpWindowDraggable(winId, handleId, posKey) {
-      const winEl = document.getElementById(winId);
-      const handleEl = document.getElementById(handleId);
-      if (!winEl || !handleEl) return;
-
-      const savedPos = state.windowPositions && state.windowPositions[posKey];
-      if (savedPos && typeof savedPos.x === 'number' && typeof savedPos.y === 'number') {
-        winEl.dataset.dragX = String(savedPos.x);
-        winEl.dataset.dragY = String(savedPos.y);
-        winEl.style.transform = `translate3d(${savedPos.x}px, ${savedPos.y}px, 0)`;
-      } else {
-        winEl.dataset.dragX = '0';
-        winEl.dataset.dragY = '0';
-      }
-
-      winEl.addEventListener('mousedown', () => bringWindowToFront(winEl));
-      winEl.addEventListener('touchstart', () => bringWindowToFront(winEl), { passive: true });
-
-      let isDragging = false;
-      let startClientX = 0;
-      let startClientY = 0;
-      let originX = 0;
-      let originY = 0;
-
-      function onDragStart(clientX, clientY) {
-        if (window.innerWidth < 1280) return;
-        if (winId === 'walletWindow' && state.maximized) return;
-        isDragging = true;
-        bringWindowToFront(winEl);
-        startClientX = clientX;
-        startClientY = clientY;
-        originX = Number(winEl.dataset.dragX || 0);
-        originY = Number(winEl.dataset.dragY || 0);
-      }
-
-      function onDragMove(clientX, clientY) {
-        if (!isDragging || window.innerWidth < 1280) return;
-        const nextX = originX + (clientX - startClientX);
-        const nextY = originY + (clientY - startClientY);
-        winEl.dataset.dragX = String(nextX);
-        winEl.dataset.dragY = String(nextY);
-        winEl.style.transform = `translate3d(${nextX}px, ${nextY}px, 0)`;
-      }
-
-      function onDragEnd() {
-        if (!isDragging) return;
-        isDragging = false;
-        if (!state.windowPositions) state.windowPositions = {};
-        state.windowPositions[posKey] = {
-          x: Number(winEl.dataset.dragX || 0),
-          y: Number(winEl.dataset.dragY || 0)
-        };
-        saveState();
-      }
-
-      handleEl.addEventListener('mousedown', (e) => {
-        if (e.button !== 0) return;
-        e.preventDefault();
-        onDragStart(e.clientX, e.clientY);
-      });
-      window.addEventListener('mousemove', (e) => {
-        onDragMove(e.clientX, e.clientY);
-      });
-      window.addEventListener('mouseup', onDragEnd);
-
-      handleEl.addEventListener(
-        'touchstart',
-        (e) => {
-          if (e.touches.length !== 1) return;
-          onDragStart(e.touches[0].clientX, e.touches[0].clientY);
-        },
-        { passive: true }
-      );
-      window.addEventListener(
-        'touchmove',
-        (e) => {
-          if (!isDragging || e.touches.length !== 1) return;
-          onDragMove(e.touches[0].clientX, e.touches[0].clientY);
-        },
-        { passive: true }
-      );
-      window.addEventListener('touchend', onDragEnd);
-    }
-
-    function resetXpWindowPositions() {
-      state.windowPositions = {};
-      ['xpLeftMarketPanel', 'walletWindow'].forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) {
-          el.dataset.dragX = '0';
-          el.dataset.dragY = '0';
-          el.style.transform = '';
-        }
-      });
-      saveState();
-      playRetroSound('click');
-      setStatus('รีเซ็ตตำแหน่งหน้าต่างกลับสู่ค่าเริ่มต้นแล้ว');
-    }
-
-    function openSendModal() {
-      closeAllMenus();
-      document.getElementById('sendErrorBox').classList.add('hidden');
-      document.getElementById('sendProgressBox').classList.add('hidden');
-      document.getElementById('modalAvailableBalance').textContent = formatNumber(state.balance);
-      const signEl = document.getElementById('modalSigningStatus');
-      if (state.seed && isValidQubicSeed(state.seed)) {
-        signEl.textContent = 'Active 55-char Seed Ready';
-        signEl.className = 'font-semibold text-emerald-700';
-      } else {
-        signEl.textContent = 'Missing Seed (Watch-Only)';
-        signEl.className = 'font-semibold text-red-700';
-      }
-      document.getElementById('sendModal').classList.remove('hidden');
-      playRetroSound('click');
-    }
-
-    // =========================================================================
-    // 8C. USDT / QUBIC Spot Trade & Wallet Swap Logic
-    // =========================================================================
-    let activeTradeSide = 'buy';
-
     function updateTradeModalRates() {
-      const unitUsd = getActiveTradeUnitUsd();
-      const qubicPerUsdt = Math.floor(1 / unitUsd);
+      const unitUsd = currentQubicUsdPrice > 0 ? currentQubicUsdPrice : 0.00000027;
       const liveRateEl = document.getElementById('tradeLiveRateDisplay');
-      const invRateEl = document.getElementById('tradeInverseRateDisplay');
-      const srcLabelEl = document.getElementById('tradeActiveExchangeSource');
-      const usdtBalEl = document.getElementById('tradeModalUsdtBal');
-      const qubicBalEl = document.getElementById('tradeModalQubicBal');
-
-      const exNames = {
-        AUTO: 'Auto Market Feed',
-        MEXC: 'MEXC Spot (QUBIC/USDT)',
-        GATE: 'Gate.io Spot (QUBIC/USDT)',
-        BITGET: 'Bitget Spot (QUBIC/USDT)',
-        COINEX: 'CoinEx Spot (QUBIC/USDT)',
-        SAFETRADE: 'SafeTrade Spot (QUBIC/USDT)'
-      };
-      if (srcLabelEl) srcLabelEl.textContent = `อ้างอิงราคา: ${exNames[selectedTradeExchangeRef] || 'Auto'} • 0% Fee`;
-      if (liveRateEl) liveRateEl.textContent = `1 QUBIC = $${unitUsd.toFixed(8)}`;
-      if (invRateEl) invRateEl.textContent = `1 USDT ≈ ${formatNumber(qubicPerUsdt)} QUBIC`;
-      if (usdtBalEl) usdtBalEl.textContent = Number(state.usdtBalance ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      if (qubicBalEl) qubicBalEl.textContent = formatNumber(state.balance);
-      recalculateSpotTrade();
+      if (liveRateEl) liveRateEl.textContent = `$${unitUsd.toFixed(8)}`;
     }
 
-    function openTradeModal(side = 'buy') {
+    function openTradeModal() {
       closeAllMenus();
-      document.getElementById('tradeErrorBox')?.classList.add('hidden');
-      document.getElementById('tradePayAmountInput').value = '';
-      document.getElementById('tradeReceiveAmountOutput').value = '0';
-      setTradeSide(side);
       updateTradeModalRates();
       document.getElementById('tradeModal').classList.remove('hidden');
       playRetroSound('click');
-    }
-
-    function setTradeSide(side) {
-      activeTradeSide = side === 'sell' ? 'sell' : 'buy';
-      const buyBtn = document.getElementById('tradeTabBuyBtn');
-      const sellBtn = document.getElementById('tradeTabSellBtn');
-      const payLabel = document.getElementById('tradePayInputLabel');
-      const recLabel = document.getElementById('tradeReceiveInputLabel');
-      const payUnit = document.getElementById('tradePayUnitBadge');
-      const recUnit = document.getElementById('tradeReceiveUnitBadge');
-      const subBtn = document.getElementById('tradeSubmitBtn');
-
-      document.getElementById('tradeErrorBox')?.classList.add('hidden');
-      const payIn = document.getElementById('tradePayAmountInput');
-      const recOut = document.getElementById('tradeReceiveAmountOutput');
-      if (payIn) payIn.value = '';
-      if (recOut) recOut.value = '0';
-
-      if (activeTradeSide === 'buy') {
-        if (buyBtn) buyBtn.className = 'py-1.5 font-bold text-center rounded-sm bg-emerald-600 text-white shadow cursor-pointer transition';
-        if (sellBtn) sellBtn.className = 'py-1.5 font-bold text-center rounded-sm bg-[#ece9d8] text-gray-800 hover:bg-white cursor-pointer transition';
-        if (payLabel) payLabel.textContent = 'จำนวน USDT ที่ต้องการจ่าย (Pay USDT):';
-        if (recLabel) recLabel.textContent = 'จำนวน QUBIC ที่จะได้รับโดยประมาณ (Receive QUBIC):';
-        if (payUnit) payUnit.textContent = 'USDT';
-        if (recUnit) recUnit.textContent = 'QUBIC';
-        if (subBtn) {
-          subBtn.textContent = '⚡ ยืนยันซื้อ QUBIC ทันที';
-          subBtn.className = 'xp-btn font-bold px-4 py-1 text-emerald-900';
-        }
-      } else {
-        if (sellBtn) sellBtn.className = 'py-1.5 font-bold text-center rounded-sm bg-rose-600 text-white shadow cursor-pointer transition';
-        if (buyBtn) buyBtn.className = 'py-1.5 font-bold text-center rounded-sm bg-[#ece9d8] text-gray-800 hover:bg-white cursor-pointer transition';
-        if (payLabel) payLabel.textContent = 'จำนวน QUBIC ที่ต้องการขาย (Sell QUBIC):';
-        if (recLabel) recLabel.textContent = 'จำนวน USDT ที่จะได้รับโดยประมาณ (Receive USDT):';
-        if (payUnit) payUnit.textContent = 'QUBIC';
-        if (recUnit) recUnit.textContent = 'USDT';
-        if (subBtn) {
-          subBtn.textContent = '⚡ ยืนยันขาย QUBIC ทันที';
-          subBtn.className = 'xp-btn font-bold px-4 py-1 text-rose-800';
-        }
-      }
-      playRetroSound('click');
-    }
-
-    function setTradePercent(pct) {
-      const payInput = document.getElementById('tradePayAmountInput');
-      if (!payInput) return;
-      if (activeTradeSide === 'buy') {
-        const availUsdt = Number(state.usdtBalance ?? 0);
-        const val = (availUsdt * pct) / 100;
-        payInput.value = val > 0 ? val.toFixed(2) : '';
-      } else {
-        const availQubic = Number(state.balance || 0);
-        const val = Math.floor((availQubic * pct) / 100);
-        payInput.value = val > 0 ? String(val) : '';
-      }
-      recalculateSpotTrade();
-      playRetroSound('click');
-    }
-
-    function recalculateSpotTrade() {
-      const payVal = Number(document.getElementById('tradePayAmountInput')?.value || 0);
-      const outEl = document.getElementById('tradeReceiveAmountOutput');
-      if (!outEl) return;
-      const unitUsd = getActiveTradeUnitUsd();
-
-      if (payVal <= 0 || isNaN(payVal)) {
-        outEl.value = '0';
-        return;
-      }
-
-      if (activeTradeSide === 'buy') {
-        const receivedQubic = Math.floor(payVal / unitUsd);
-        outEl.value = formatNumber(receivedQubic);
-      } else {
-        const receivedUsdt = payVal * unitUsd;
-        outEl.value = receivedUsdt.toFixed(4);
-      }
-    }
-
-    function depositDemoUsdt() {
-      openUsdtDepositModal();
-    }
-
-    function launchRealCrossChainSwap(provider) {
-      const payVal = Number(document.getElementById('tradePayAmountInput')?.value || 0);
-      const amountParam = payVal > 0 ? payVal : 50;
-      const destAddr = state.address || '';
-
-      copySpecificAddress(destAddr);
-      playRetroSound('coin');
-
-      let url = '';
-      if (provider === 'simpleswap') {
-        url = `https://simpleswap.io/exchange?from=usdttrc20&to=qubic&amount=${encodeURIComponent(amountParam)}`;
-      } else {
-        url = `https://changenow.io/exchange?from=usdttrc20&to=qubic&amount=${encodeURIComponent(amountParam)}&recipientAddress=${encodeURIComponent(destAddr)}`;
-      }
-
-      window.open(url, '_blank', 'noopener');
-      setStatus(`🌐 เปิดหน้าสวอปจริง (${provider.toUpperCase()}) และคัดลอก Your Qubic Address (${destAddr.slice(0, 12)}...) ให้แล้ว!`);
-    }
-
-    // =========================================================================
-    // 8D. USDT Multi-Network Deposit & QR Code Scanner Logic
-    // =========================================================================
-    const USDT_NETWORK_PRESETS = {
-      TRC20: {
-        code: 'TRC20',
-        fullName: 'TRON Network (TRC20)',
-        feeInfo: 'ค่าธรรมเนียมเครือข่าย ~1 USDT • ยืนยันภายใน ~1 นาที',
-        defaultAddress: ''
-      },
-      BEP20: {
-        code: 'BEP20',
-        fullName: 'BNB Smart Chain (BEP20)',
-        feeInfo: 'ค่าธรรมเนียมเครือข่ายต่ำมาก (~$0.05) • ยืนยัน ~15 วินาที',
-        defaultAddress: ''
-      },
-      ERC20: {
-        code: 'ERC20',
-        fullName: 'Ethereum Mainnet (ERC20)',
-        feeInfo: 'เครือข่ายหลัก Ethereum • ยืนยันภายใน ~2–3 นาที',
-        defaultAddress: ''
-      },
-      POLYGON: {
-        code: 'POLYGON',
-        fullName: 'Polygon POS Network (USDT)',
-        feeInfo: 'ค่าธรรมเนียมต่ำ (~$0.01) • ยืนยันรวดเร็ว ~10 วินาที',
-        defaultAddress: ''
-      }
-    };
-
-    let activeUsdtNetwork = 'TRC20';
-    let isEditingUsdtAddress = false;
-
-    function getSavedUsdtAddressForNetwork(netKey) {
-      if (state.customUsdtAddresses && state.customUsdtAddresses[netKey]) {
-        return state.customUsdtAddresses[netKey];
-      }
-      return '';
-    }
-
-    function openUsdtDepositModal() {
-      closeAllMenus();
-      isEditingUsdtAddress = false;
-      const addrInput = document.getElementById('usdtDepositAddressInput');
-      if (addrInput) {
-        addrInput.readOnly = true;
-        addrInput.classList.add('bg-[#f9f9f6]');
-      }
-      document.getElementById('saveCustomUsdtAddrRow')?.classList.add('hidden');
-      const editBtn = document.getElementById('editUsdtAddrToggleBtn');
-      if (editBtn) editBtn.textContent = '✏️ ใส่ Address ของฉัน';
-
-      const curBalEl = document.getElementById('depositModalCurUsdt');
-      if (curBalEl) {
-        curBalEl.textContent = `${Number(state.usdtBalance ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT`;
-      }
-      selectUsdtNetwork(activeUsdtNetwork);
-      document.getElementById('usdtDepositModal').classList.remove('hidden');
-      playRetroSound('click');
-    }
-
-    function selectUsdtNetwork(netKey) {
-      activeUsdtNetwork = USDT_NETWORK_PRESETS[netKey] ? netKey : 'TRC20';
-      const info = USDT_NETWORK_PRESETS[activeUsdtNetwork];
-
-      ['TRC20', 'BEP20', 'ERC20', 'POLYGON'].forEach((k) => {
-        const btn = document.getElementById(`netBtn_${k}`);
-        if (!btn) return;
-        if (k === activeUsdtNetwork) {
-          btn.className = 'py-1 px-1.5 text-[11px] font-bold rounded-sm bg-[#0054e3] text-white shadow cursor-pointer transition';
-        } else {
-          btn.className = 'py-1 px-1.5 text-[11px] font-bold rounded-sm bg-[#ece9d8] text-gray-800 hover:bg-white cursor-pointer transition';
-        }
-      });
-
-      const badge = document.getElementById('usdtQrNetBadge');
-      const fullName = document.getElementById('usdtNetworkFullName');
-      const feeInfo = document.getElementById('usdtNetworkFeeInfo');
-      const addrInput = document.getElementById('usdtDepositAddressInput');
-      const qrMask = document.getElementById('usdtQrPlaceholderMask');
-
-      if (badge) badge.textContent = `USDT • ${info.code}`;
-      if (fullName) fullName.textContent = info.fullName;
-      if (feeInfo) feeInfo.textContent = info.feeInfo;
-
-      const resolvedAddr = getSavedUsdtAddressForNetwork(activeUsdtNetwork);
-      if (addrInput) addrInput.value = resolvedAddr;
-
-      if (resolvedAddr) {
-        qrMask?.classList.add('hidden');
-        drawUsdtDepositQr(resolvedAddr);
-      } else {
-        qrMask?.classList.remove('hidden');
-      }
-      playRetroSound('click');
-    }
-
-    function toggleEditUsdtAddress() {
-      const addrInput = document.getElementById('usdtDepositAddressInput');
-      const saveRow = document.getElementById('saveCustomUsdtAddrRow');
-      const editBtn = document.getElementById('editUsdtAddrToggleBtn');
-      const qrMask = document.getElementById('usdtQrPlaceholderMask');
-      if (!addrInput) return;
-
-      isEditingUsdtAddress = !isEditingUsdtAddress;
-      addrInput.readOnly = !isEditingUsdtAddress;
-      if (isEditingUsdtAddress) {
-        addrInput.classList.remove('bg-[#f9f9f6]');
-        saveRow?.classList.remove('hidden');
-        if (editBtn) editBtn.textContent = 'ยกเลิกการแก้ไข';
-        addrInput.focus();
-        addrInput.select();
-      } else {
-        addrInput.classList.add('bg-[#f9f9f6]');
-        saveRow?.classList.add('hidden');
-        if (editBtn) editBtn.textContent = '✏️ ใส่ Address ของฉัน';
-        const saved = getSavedUsdtAddressForNetwork(activeUsdtNetwork);
-        addrInput.value = saved;
-        if (saved) {
-          qrMask?.classList.add('hidden');
-          drawUsdtDepositQr(saved);
-        } else {
-          qrMask?.classList.remove('hidden');
-        }
-      }
-      playRetroSound('click');
-    }
-
-    function onCustomUsdtAddressInput() {
-      const val = (document.getElementById('usdtDepositAddressInput')?.value || '').trim();
-      const qrMask = document.getElementById('usdtQrPlaceholderMask');
-      if (val) {
-        qrMask?.classList.add('hidden');
-        drawUsdtDepositQr(val);
-      } else {
-        qrMask?.classList.remove('hidden');
-      }
-    }
-
-    function saveCustomUsdtAddress() {
-      const val = (document.getElementById('usdtDepositAddressInput')?.value || '').trim();
-      if (!val) return;
-      if (!state.customUsdtAddresses) state.customUsdtAddresses = {};
-      state.customUsdtAddresses[activeUsdtNetwork] = val;
-      saveState();
-      document.getElementById('usdtQrPlaceholderMask')?.classList.add('hidden');
-      drawUsdtDepositQr(val);
-      isEditingUsdtAddress = false;
-      const addrInput = document.getElementById('usdtDepositAddressInput');
-      if (addrInput) {
-        addrInput.readOnly = true;
-        addrInput.classList.add('bg-[#f9f9f6]');
-      }
-      document.getElementById('saveCustomUsdtAddrRow')?.classList.add('hidden');
-      const editBtn = document.getElementById('editUsdtAddrToggleBtn');
-      if (editBtn) editBtn.textContent = '✏️ ใส่ Address ของฉัน';
-      playRetroSound('coin');
-      setStatus(`บันทึก USDT Address (${activeUsdtNetwork}) ส่วนตัวของคุณเรียบร้อยแล้ว`);
-    }
-
-    function copyUsdtDepositAddress() {
-      const input = document.getElementById('usdtDepositAddressInput');
-      if (!input || !input.value.trim()) {
-        setStatus('⚠️ กรุณากด "✏️ ใส่ Address ของฉัน" เพื่อวาง Address กระเป๋าส่วนตัวก่อนคัดลอก');
-        return;
-      }
-      input.select();
-      input.setSelectionRange(0, 99999);
-      try {
-        document.execCommand('copy');
-        const btn = document.getElementById('copyUsdtAddrBtn');
-        if (btn) {
-          const orig = btn.textContent;
-          btn.textContent = 'คัดลอกแล้ว!';
-          setTimeout(() => {
-            btn.textContent = orig;
-          }, 1400);
-        }
-        playRetroSound('click');
-        setStatus(`คัดลอก USDT Address (${activeUsdtNetwork}) เรียบร้อยแล้ว`);
-      } catch (_) {}
-    }
-
-    function confirmUsdtDepositCredit() {
-      const amt = Number(document.getElementById('usdtDepositCreditInput')?.value || 0);
-      if (!amt || amt <= 0 || isNaN(amt)) {
-        setStatus('กรุณากรอกจำนวน USDT ที่ต้องการเติมให้ถูกต้อง');
-        return;
-      }
-
-      state.usdtBalance = Number((Number(state.usdtBalance ?? 0) + amt).toFixed(4));
-      state.transactions.unshift({
-        id: `tx_local_usdt_dep_${Date.now()}`,
-        type: 'received',
-        status: 'confirmed',
-        confirmations: 1,
-        dateStr: `${formatDateTime(new Date())} (#${formatNumber(state.tick)})`,
-        description: `Deposit USDT (${activeUsdtNetwork}): +${amt.toFixed(2)} USDT เข้ากระเป๋าพร้อมซื้อ QUBIC`,
-        amount: 0
-      });
-
-      saveState();
-      renderAll();
-      updateTradeModalRates();
-      closeModal('usdtDepositModal');
-      openTradeModal('buy');
-      const payInput = document.getElementById('tradePayAmountInput');
-      if (payInput) {
-        payInput.value = amt.toFixed(2);
-        recalculateSpotTrade();
-      }
-      playRetroSound('coin');
-      setStatus(`✅ เติม +${amt.toFixed(2)} USDT (${activeUsdtNetwork}) สำเร็จ! พร้อมกดยืนยันซื้อ QUBIC ได้ทันที`);
-    }
-
-    function drawUsdtDepositQr(text) {
-      const canvas = document.getElementById('usdtDepositQrCanvas');
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      const size = canvas.width;
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, size, size);
-
-      if (typeof window.qrcode === 'function') {
-        const qr = window.qrcode(0, 'H');
-        qr.addData(text || 'USDT', 'Byte');
-        qr.make();
-
-        const moduleCount = qr.getModuleCount();
-        const quietZone = 2;
-        const totalModules = moduleCount + quietZone * 2;
-        const cellSize = size / totalModules;
-
-        ctx.fillStyle = '#07131d';
-        for (let r = 0; r < moduleCount; r++) {
-          for (let c = 0; c < moduleCount; c++) {
-            if (qr.isDark(r, c)) {
-              ctx.fillRect(
-                Math.floor((c + quietZone) * cellSize),
-                Math.floor((r + quietZone) * cellSize),
-                Math.ceil(cellSize),
-                Math.ceil(cellSize)
-              );
-            }
-          }
-        }
-
-        // Center Tether (₮) Badge
-        const badgeSize = Math.floor(size * 0.22);
-        const cx = size / 2;
-        const cy = size / 2;
-
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(cx, cy, badgeSize / 2 + 3, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#26a17b';
-        ctx.beginPath();
-        ctx.arc(cx, cy, badgeSize / 2, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = `bold ${Math.floor(badgeSize * 0.65)}px Arial, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('₮', cx, cy + 1);
-      }
-    }
-
-    function handleExecuteSpotTrade(event) {
-      event.preventDefault();
-      const errBox = document.getElementById('tradeErrorBox');
-      errBox.classList.add('hidden');
-
-      const payVal = Number(document.getElementById('tradePayAmountInput').value);
-      const unitUsd = getActiveTradeUnitUsd();
-
-      if (!payVal || payVal <= 0 || isNaN(payVal)) {
-        errBox.textContent = 'กรุณากรอกจำนวนเหรียญที่ต้องการซื้อขายให้ถูกต้อง';
-        errBox.classList.remove('hidden');
-        return;
-      }
-
-      if (activeTradeSide === 'buy') {
-        const availUsdt = Number(state.usdtBalance ?? 0);
-        if (payVal > availUsdt + 1e-9) {
-          errBox.textContent = `ยอด USDT ไม่เพียงพอ (มีอยู่ ${availUsdt.toFixed(2)} USDT — กด "📲 เติม USDT (QR)" ด้านบนเพื่อเติมเงิน)`;
-          errBox.classList.remove('hidden');
-          return;
-        }
-        const boughtQubic = Math.floor(payVal / unitUsd);
-        if (boughtQubic <= 0) {
-          errBox.textContent = 'จำนวน USDT น้อยเกินไปสำหรับซื้อ 1 QUBIC';
-          errBox.classList.remove('hidden');
-          return;
-        }
-
-        state.usdtBalance = Math.max(0, Number((availUsdt - payVal).toFixed(4)));
-        state.balance = Number(state.balance || 0) + boughtQubic;
-        state.transactions.unshift({
-          id: `tx_local_swap_${Date.now()}`,
-          type: 'received',
-          status: 'confirmed',
-          confirmations: 1,
-          dateStr: `${formatDateTime(new Date())} (#${formatNumber(state.tick)})`,
-          description: `Swap Buy: จ่าย ${payVal.toFixed(2)} USDT → ซื้อ ${formatNumber(boughtQubic)} QUBIC (@$${unitUsd.toFixed(8)})`,
-          amount: boughtQubic
-        });
-
-        saveState();
-        renderAll();
-        updateTradeModalRates();
-        closeModal('tradeModal');
-        playRetroSound('coin');
-        setStatus(`✅ ซื้อสำเร็จ! จ่าย ${payVal.toFixed(2)} USDT ได้รับ +${formatNumber(boughtQubic)} QUBIC เข้ากระเป๋าแล้ว`);
-      } else {
-        const sellQubic = Math.floor(payVal);
-        const availQubic = Number(state.balance || 0);
-        if (sellQubic > availQubic) {
-          errBox.textContent = `ยอดเหรียญ QUBIC ไม่เพียงพอสำหรับขาย (มีอยู่ ${formatNumber(availQubic)} QUBIC)`;
-          errBox.classList.remove('hidden');
-          return;
-        }
-        const gainedUsdt = Number((sellQubic * unitUsd).toFixed(4));
-        state.balance = Math.max(0, availQubic - sellQubic);
-        state.usdtBalance = Number((Number(state.usdtBalance ?? 0) + gainedUsdt).toFixed(4));
-        state.transactions.unshift({
-          id: `tx_local_swap_${Date.now()}`,
-          type: 'sent',
-          status: 'confirmed',
-          confirmations: 1,
-          dateStr: `${formatDateTime(new Date())} (#${formatNumber(state.tick)})`,
-          description: `Swap Sell: ขาย ${formatNumber(sellQubic)} QUBIC → รับ ${gainedUsdt.toFixed(4)} USDT (@$${unitUsd.toFixed(8)})`,
-          amount: sellQubic
-        });
-
-        saveState();
-        renderAll();
-        updateTradeModalRates();
-        closeModal('tradeModal');
-        playRetroSound('send');
-        setStatus(`✅ ขายสำเร็จ! ขาย ${formatNumber(sellQubic)} QUBIC ได้รับ +${gainedUsdt.toFixed(4)} USDT เข้ากระเป๋าแล้ว`);
-      }
     }
 
     function fillFromAddressBook() {
