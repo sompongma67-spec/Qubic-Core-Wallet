@@ -1527,7 +1527,9 @@
           <div class="bg-white border border-[#7f9db9] p-2">
             <div class="flex items-center justify-between text-[10.5px] text-gray-600">
               <span>ยอดเงิน USDT ในกระเป๋า:</span>
-              <button type="button" onclick="depositDemoUsdt()" class="text-[#0054e3] underline font-bold" title="เติมเครดิต USDT +100 สำหรับทดสอบซื้อเหรียญ">+ เติม 100 USDT</button>
+              <button type="button" onclick="openUsdtDepositModal()" class="text-[#0054e3] underline font-bold flex items-center gap-0.5" title="เปิด QR Code เลือกเครือข่ายเพื่อฝาก USDT เข้ากระเป๋า">
+                <span>📲 เติม USDT (QR)</span>
+              </button>
             </div>
             <div class="font-mono font-bold text-[13px] text-emerald-800 mt-0.5">
               <span id="tradeModalUsdtBal">100.00</span> <span class="text-[10px] font-normal">USDT</span>
@@ -1620,6 +1622,130 @@
             </div>
           </div>
         </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 11: USDT MULTI-NETWORK DEPOSIT & QR CODE SCANNER                -->
+  <!-- ===================================================================== -->
+  <div id="usdtDepositModal" class="xp-modal-overlay hidden" onclick="closeModalOnBackdrop(event, 'usdtDepositModal')">
+    <div class="xp-window w-full max-w-[475px]" onclick="event.stopPropagation()">
+      <div class="xp-titlebar">
+        <div class="flex items-center gap-2">
+          <span class="w-4 h-4 rounded-full bg-[#26a17b] text-white inline-flex items-center justify-center text-[10px] font-bold">₮</span>
+          <span>ฝากเหรียญ USDT — สแกน QR Code & เลือกเครือข่าย</span>
+        </div>
+        <button type="button" class="xp-cap-btn red" onclick="closeModal('usdtDepositModal')">
+          <svg width="10" height="10" viewBox="0 0 10 10">
+            <path d="M2 2 L8 8 M8 2 L2 8" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-3.5 space-y-2.5 text-[12px]">
+        <!-- Network Switcher Tabs -->
+        <div>
+          <div class="text-[11px] font-bold text-gray-800 mb-1">1. เลือกเครือข่ายสำหรับโอน USDT เข้ามา (Select Network):</div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-1 bg-[#dfd9c8] p-1 border border-[#aca899]">
+            <button type="button" id="netBtn_TRC20" onclick="selectUsdtNetwork('TRC20')" class="py-1 px-1.5 text-[11px] font-bold rounded-sm bg-[#0054e3] text-white shadow cursor-pointer transition">
+              TRC20 (Tron)
+            </button>
+            <button type="button" id="netBtn_BEP20" onclick="selectUsdtNetwork('BEP20')" class="py-1 px-1.5 text-[11px] font-bold rounded-sm bg-[#ece9d8] text-gray-800 hover:bg-white cursor-pointer transition">
+              BEP20 (BSC)
+            </button>
+            <button type="button" id="netBtn_ERC20" onclick="selectUsdtNetwork('ERC20')" class="py-1 px-1.5 text-[11px] font-bold rounded-sm bg-[#ece9d8] text-gray-800 hover:bg-white cursor-pointer transition">
+              ERC20 (ETH)
+            </button>
+            <button type="button" id="netBtn_POLYGON" onclick="selectUsdtNetwork('POLYGON')" class="py-1 px-1.5 text-[11px] font-bold rounded-sm bg-[#ece9d8] text-gray-800 hover:bg-white cursor-pointer transition">
+              Polygon POS
+            </button>
+          </div>
+        </div>
+
+        <!-- QR Code + Network Details Box -->
+        <div class="bg-white border border-[#7f9db9] p-2.5 flex flex-col sm:flex-row items-center gap-3 shadow-inner">
+          <div class="shrink-0 flex flex-col items-center">
+            <div class="p-1.5 bg-white border-2 border-[#26a17b] rounded shadow-sm">
+              <canvas id="usdtDepositQrCanvas" width="148" height="148" class="block"></canvas>
+            </div>
+            <span id="usdtQrNetBadge" class="mt-1 px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 border border-emerald-400 font-mono text-[10px] font-bold">
+              USDT • TRC20
+            </span>
+          </div>
+
+          <div class="flex-1 w-full space-y-2">
+            <div class="bg-[#f5f9ff] border border-[#b5cde8] px-2 py-1 text-[10.5px] text-[#003399]">
+              <div class="font-bold" id="usdtNetworkFullName">TRON Network (TRC20)</div>
+              <div class="text-gray-600" id="usdtNetworkFeeInfo">ค่าธรรมเนียมเครือข่ายต่ำ • ยืนยันภายใน ~1 นาที</div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between text-[10.5px] text-gray-700 mb-0.5">
+                <span class="font-bold">Wallet Address รับ USDT:</span>
+                <button type="button" onclick="toggleEditUsdtAddress()" id="editUsdtAddrToggleBtn" class="text-[#0054e3] underline font-semibold">
+                  ✏️ แก้ไข Address ของฉัน
+                </button>
+              </div>
+              <div class="flex items-center gap-1">
+                <input
+                  id="usdtDepositAddressInput"
+                  type="text"
+                  readonly
+                  oninput="onCustomUsdtAddressInput()"
+                  class="xp-input flex-1 font-mono text-[10.5px] bg-[#f9f9f6]"
+                />
+                <button type="button" id="copyUsdtAddrBtn" onclick="copyUsdtDepositAddress()" class="xp-btn px-2 py-1 text-[11px] font-bold shrink-0">
+                  คัดลอก
+                </button>
+              </div>
+              <div id="saveCustomUsdtAddrRow" class="hidden mt-1 flex items-center justify-between gap-1">
+                <span class="text-[10px] text-amber-800">วาง Address กระเป๋าส่วนตัวของคุณแล้วกดบันทึก:</span>
+                <button type="button" onclick="saveCustomUsdtAddress()" class="xp-btn py-0.5 px-2 text-[10px] font-bold text-emerald-800">
+                  💾 บันทึก Address
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Credit / Confirm Deposit Amount to Buy QUBIC -->
+        <div class="bg-[#f7f6ef] border border-[#aca899] p-2.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-[11px] text-gray-900">2. ยืนยันยอด USDT ที่โอนเข้ามาเพื่อใช้ซื้อ QUBIC:</span>
+            <span class="text-[10px] text-emerald-700 font-semibold">● พร้อมซื้อทันที</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <input
+              id="usdtDepositCreditInput"
+              type="number"
+              step="any"
+              min="0.01"
+              value="100"
+              placeholder="กรอกจำนวน USDT เช่น 50, 100, 500"
+              class="xp-input flex-1 font-mono text-[12.5px] font-bold text-right"
+            />
+            <span class="font-mono font-bold text-[11px] px-2">USDT</span>
+            <button type="button" onclick="confirmUsdtDepositCredit()" class="xp-btn font-bold px-3 py-1 text-emerald-900 shrink-0">
+              ✅ ยืนยันเติม USDT เข้ากระเป๋า
+            </button>
+          </div>
+          <div class="flex items-center justify-between text-[10px] text-gray-600 pt-0.5">
+            <span>ยอดปัจจุบัน: <strong id="depositModalCurUsdt" class="text-emerald-800">100.00 USDT</strong></span>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="document.getElementById('usdtDepositCreditInput').value='50'" class="xp-btn py-0 px-1.5 text-[10px]">+50</button>
+              <button type="button" onclick="document.getElementById('usdtDepositCreditInput').value='100'" class="xp-btn py-0 px-1.5 text-[10px]">+100</button>
+              <button type="button" onclick="document.getElementById('usdtDepositCreditInput').value='500'" class="xp-btn py-0 px-1.5 text-[10px]">+500</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-1">
+          <button type="button" onclick="closeModal('usdtDepositModal'); openTradeModal('buy')" class="xp-btn px-3 py-1 font-bold text-[#003399]">
+            ← กลับไปหน้าซื้อขาย USDT/QUBIC
+          </button>
+          <button type="button" class="xp-btn px-3 py-1" onclick="closeModal('usdtDepositModal')">ปิด</button>
+        </div>
       </div>
     </div>
   </div>
@@ -3959,12 +4085,257 @@
     }
 
     function depositDemoUsdt() {
-      state.usdtBalance = Number(state.usdtBalance ?? 0) + 100;
+      openUsdtDepositModal();
+    }
+
+    // =========================================================================
+    // 8D. USDT Multi-Network Deposit & QR Code Scanner Logic
+    // =========================================================================
+    const USDT_NETWORK_PRESETS = {
+      TRC20: {
+        code: 'TRC20',
+        fullName: 'TRON Network (TRC20)',
+        feeInfo: 'ค่าธรรมเนียมเครือข่าย ~1 USDT • ยืนยันภายใน ~1 นาที',
+        defaultAddress: 'TQubic9x8KpL2mN7vR4wY6zJ3cF5hD8sA1e'
+      },
+      BEP20: {
+        code: 'BEP20',
+        fullName: 'BNB Smart Chain (BEP20)',
+        feeInfo: 'ค่าธรรมเนียมเครือข่ายต่ำมาก (~$0.05) • ยืนยัน ~15 วินาที',
+        defaultAddress: '0x71C7656EC7ab88b098defB751B7401B5f6d8976F'
+      },
+      ERC20: {
+        code: 'ERC20',
+        fullName: 'Ethereum Mainnet (ERC20)',
+        feeInfo: 'เครือข่ายหลัก Ethereum • ยืนยันภายใน ~2–3 นาที',
+        defaultAddress: '0x89205A3A3b2A69De6Dbf7f01ED13B2108B2c43e7'
+      },
+      POLYGON: {
+        code: 'POLYGON',
+        fullName: 'Polygon POS Network (USDT)',
+        feeInfo: 'ค่าธรรมเนียมต่ำ (~$0.01) • ยืนยันรวดเร็ว ~10 วินาที',
+        defaultAddress: '0x3f5CE5FBFe3E9af3971dD833D26bA9b5C936f0bE'
+      }
+    };
+
+    let activeUsdtNetwork = 'TRC20';
+    let isEditingUsdtAddress = false;
+
+    function getSavedUsdtAddressForNetwork(netKey) {
+      if (state.customUsdtAddresses && state.customUsdtAddresses[netKey]) {
+        return state.customUsdtAddresses[netKey];
+      }
+      return (USDT_NETWORK_PRESETS[netKey] || USDT_NETWORK_PRESETS.TRC20).defaultAddress;
+    }
+
+    function openUsdtDepositModal() {
+      closeAllMenus();
+      isEditingUsdtAddress = false;
+      const addrInput = document.getElementById('usdtDepositAddressInput');
+      if (addrInput) {
+        addrInput.readOnly = true;
+        addrInput.classList.add('bg-[#f9f9f6]');
+      }
+      document.getElementById('saveCustomUsdtAddrRow')?.classList.add('hidden');
+      const editBtn = document.getElementById('editUsdtAddrToggleBtn');
+      if (editBtn) editBtn.textContent = '✏️ แก้ไข Address ของฉัน';
+
+      const curBalEl = document.getElementById('depositModalCurUsdt');
+      if (curBalEl) {
+        curBalEl.textContent = `${Number(state.usdtBalance ?? 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT`;
+      }
+      selectUsdtNetwork(activeUsdtNetwork);
+      document.getElementById('usdtDepositModal').classList.remove('hidden');
+      playRetroSound('click');
+    }
+
+    function selectUsdtNetwork(netKey) {
+      activeUsdtNetwork = USDT_NETWORK_PRESETS[netKey] ? netKey : 'TRC20';
+      const info = USDT_NETWORK_PRESETS[activeUsdtNetwork];
+
+      ['TRC20', 'BEP20', 'ERC20', 'POLYGON'].forEach((k) => {
+        const btn = document.getElementById(`netBtn_${k}`);
+        if (!btn) return;
+        if (k === activeUsdtNetwork) {
+          btn.className = 'py-1 px-1.5 text-[11px] font-bold rounded-sm bg-[#0054e3] text-white shadow cursor-pointer transition';
+        } else {
+          btn.className = 'py-1 px-1.5 text-[11px] font-bold rounded-sm bg-[#ece9d8] text-gray-800 hover:bg-white cursor-pointer transition';
+        }
+      });
+
+      const badge = document.getElementById('usdtQrNetBadge');
+      const fullName = document.getElementById('usdtNetworkFullName');
+      const feeInfo = document.getElementById('usdtNetworkFeeInfo');
+      const addrInput = document.getElementById('usdtDepositAddressInput');
+
+      if (badge) badge.textContent = `USDT • ${info.code}`;
+      if (fullName) fullName.textContent = info.fullName;
+      if (feeInfo) feeInfo.textContent = info.feeInfo;
+
+      const resolvedAddr = getSavedUsdtAddressForNetwork(activeUsdtNetwork);
+      if (addrInput) addrInput.value = resolvedAddr;
+
+      drawUsdtDepositQr(resolvedAddr);
+      playRetroSound('click');
+    }
+
+    function toggleEditUsdtAddress() {
+      const addrInput = document.getElementById('usdtDepositAddressInput');
+      const saveRow = document.getElementById('saveCustomUsdtAddrRow');
+      const editBtn = document.getElementById('editUsdtAddrToggleBtn');
+      if (!addrInput) return;
+
+      isEditingUsdtAddress = !isEditingUsdtAddress;
+      addrInput.readOnly = !isEditingUsdtAddress;
+      if (isEditingUsdtAddress) {
+        addrInput.classList.remove('bg-[#f9f9f6]');
+        saveRow?.classList.remove('hidden');
+        if (editBtn) editBtn.textContent = 'ยกเลิกการแก้ไข';
+        addrInput.focus();
+        addrInput.select();
+      } else {
+        addrInput.classList.add('bg-[#f9f9f6]');
+        saveRow?.classList.add('hidden');
+        if (editBtn) editBtn.textContent = '✏️ แก้ไข Address ของฉัน';
+        const saved = getSavedUsdtAddressForNetwork(activeUsdtNetwork);
+        addrInput.value = saved;
+        drawUsdtDepositQr(saved);
+      }
+      playRetroSound('click');
+    }
+
+    function onCustomUsdtAddressInput() {
+      const val = (document.getElementById('usdtDepositAddressInput')?.value || '').trim();
+      if (val) {
+        drawUsdtDepositQr(val);
+      }
+    }
+
+    function saveCustomUsdtAddress() {
+      const val = (document.getElementById('usdtDepositAddressInput')?.value || '').trim();
+      if (!val) return;
+      if (!state.customUsdtAddresses) state.customUsdtAddresses = {};
+      state.customUsdtAddresses[activeUsdtNetwork] = val;
+      saveState();
+      drawUsdtDepositQr(val);
+      isEditingUsdtAddress = false;
+      const addrInput = document.getElementById('usdtDepositAddressInput');
+      if (addrInput) {
+        addrInput.readOnly = true;
+        addrInput.classList.add('bg-[#f9f9f6]');
+      }
+      document.getElementById('saveCustomUsdtAddrRow')?.classList.add('hidden');
+      const editBtn = document.getElementById('editUsdtAddrToggleBtn');
+      if (editBtn) editBtn.textContent = '✏️ แก้ไข Address ของฉัน';
+      playRetroSound('coin');
+      setStatus(`บันทึก USDT Address (${activeUsdtNetwork}) และอัปเดต QR Code เรียบร้อยแล้ว`);
+    }
+
+    function copyUsdtDepositAddress() {
+      const input = document.getElementById('usdtDepositAddressInput');
+      if (!input) return;
+      input.select();
+      input.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        const btn = document.getElementById('copyUsdtAddrBtn');
+        if (btn) {
+          const orig = btn.textContent;
+          btn.textContent = 'คัดลอกแล้ว!';
+          setTimeout(() => {
+            btn.textContent = orig;
+          }, 1400);
+        }
+        playRetroSound('click');
+        setStatus(`คัดลอก USDT Address (${activeUsdtNetwork}) เรียบร้อยแล้ว`);
+      } catch (_) {}
+    }
+
+    function confirmUsdtDepositCredit() {
+      const amt = Number(document.getElementById('usdtDepositCreditInput')?.value || 0);
+      if (!amt || amt <= 0 || isNaN(amt)) {
+        setStatus('กรุณากรอกจำนวน USDT ที่ต้องการเติมให้ถูกต้อง');
+        return;
+      }
+
+      state.usdtBalance = Number((Number(state.usdtBalance ?? 0) + amt).toFixed(4));
+      state.transactions.unshift({
+        id: `tx_local_usdt_dep_${Date.now()}`,
+        type: 'received',
+        status: 'confirmed',
+        confirmations: 1,
+        dateStr: `${formatDateTime(new Date())} (#${formatNumber(state.tick)})`,
+        description: `Deposit USDT (${activeUsdtNetwork}): +${amt.toFixed(2)} USDT เข้ากระเป๋าพร้อมซื้อ QUBIC`,
+        amount: 0
+      });
+
       saveState();
       renderAll();
       updateTradeModalRates();
+      closeModal('usdtDepositModal');
+      openTradeModal('buy');
+      const payInput = document.getElementById('tradePayAmountInput');
+      if (payInput) {
+        payInput.value = amt.toFixed(2);
+        recalculateSpotTrade();
+      }
       playRetroSound('coin');
-      setStatus(`เติมเครดิต +100.00 USDT เข้ากระเป๋า ${state.accountLabel} เรียบร้อยแล้ว`);
+      setStatus(`✅ เติม +${amt.toFixed(2)} USDT (${activeUsdtNetwork}) สำเร็จ! พร้อมกดยืนยันซื้อ QUBIC ได้ทันที`);
+    }
+
+    function drawUsdtDepositQr(text) {
+      const canvas = document.getElementById('usdtDepositQrCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const size = canvas.width;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, size, size);
+
+      if (typeof window.qrcode === 'function') {
+        const qr = window.qrcode(0, 'H');
+        qr.addData(text || 'USDT', 'Byte');
+        qr.make();
+
+        const moduleCount = qr.getModuleCount();
+        const quietZone = 2;
+        const totalModules = moduleCount + quietZone * 2;
+        const cellSize = size / totalModules;
+
+        ctx.fillStyle = '#07131d';
+        for (let r = 0; r < moduleCount; r++) {
+          for (let c = 0; c < moduleCount; c++) {
+            if (qr.isDark(r, c)) {
+              ctx.fillRect(
+                Math.floor((c + quietZone) * cellSize),
+                Math.floor((r + quietZone) * cellSize),
+                Math.ceil(cellSize),
+                Math.ceil(cellSize)
+              );
+            }
+          }
+        }
+
+        // Center Tether (₮) Badge
+        const badgeSize = Math.floor(size * 0.22);
+        const cx = size / 2;
+        const cy = size / 2;
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(cx, cy, badgeSize / 2 + 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#26a17b';
+        ctx.beginPath();
+        ctx.arc(cx, cy, badgeSize / 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `bold ${Math.floor(badgeSize * 0.65)}px Arial, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('₮', cx, cy + 1);
+      }
     }
 
     function handleExecuteSpotTrade(event) {
