@@ -1511,40 +1511,34 @@
 
       <div class="p-3.5 space-y-3 text-[12px]">
         <!-- Pair Header & Live Price -->
-        <div class="bg-[#091622] text-white border border-[#2e546c] p-2.5 rounded flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <div class="flex items-center -space-x-1.5">
-              <span class="w-6 h-6 rounded-full bg-[#26a17b] border border-white text-white inline-flex items-center justify-center font-bold text-xs z-10">₮</span>
-              <svg class="w-6 h-6"><use href="#qubic-logo-coin"></use></svg>
+        <div class="bg-[#091622] text-white border border-[#2e546c] p-2.5 rounded space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <div class="flex items-center -space-x-1.5">
+                <span class="w-6 h-6 rounded-full bg-[#26a17b] border border-white text-white inline-flex items-center justify-center font-bold text-xs z-10">₮</span>
+                <svg class="w-6 h-6"><use href="#qubic-logo-coin"></use></svg>
+              </div>
+              <div>
+                <div class="font-bold text-[13px] text-[#99ecff]">USDT / QUBIC Spot</div>
+                <div id="tradeActiveExchangeSource" class="text-[10px] text-slate-300">อ้างอิงราคา: MEXC Live • 0% Fee</div>
+              </div>
             </div>
-            <div>
-              <div class="font-bold text-[13px] text-[#99ecff]">USDT / QUBIC Spot</div>
-              <div class="text-[10px] text-slate-300">Instant Wallet Swap • 0% Fee</div>
+            <div class="text-right font-mono">
+              <div id="tradeLiveRateDisplay" class="text-[13px] font-bold text-[#39ff14]">1 QUBIC = $0.00000027</div>
+              <div id="tradeInverseRateDisplay" class="text-[10px] text-cyan-200">1 USDT ≈ 3,703,703 QUBIC</div>
             </div>
           </div>
-          <div class="text-right font-mono">
-            <div id="tradeLiveRateDisplay" class="text-[13px] font-bold text-[#39ff14]">1 QUBIC = $0.00000027</div>
-            <div id="tradeInverseRateDisplay" class="text-[10px] text-cyan-200">1 USDT ≈ 3,703,703 QUBIC</div>
-          </div>
-        </div>
 
-        <!-- Balances Bar + Quick USDT Top-up -->
-        <div class="grid grid-cols-2 gap-2">
-          <div class="bg-white border border-[#7f9db9] p-2">
-            <div class="flex items-center justify-between text-[10.5px] text-gray-600">
-              <span>ยอดเงิน USDT ในกระเป๋า:</span>
-              <button type="button" onclick="openUsdtDepositModal()" class="text-[#0054e3] underline font-bold flex items-center gap-0.5" title="เปิด QR Code เลือกเครือข่ายเพื่อฝาก USDT เข้ากระเป๋า">
-                <span>📲 เติม USDT (QR)</span>
-              </button>
-            </div>
-            <div class="font-mono font-bold text-[13px] text-emerald-800 mt-0.5">
-              <span id="tradeModalUsdtBal">0.00</span> <span class="text-[10px] font-normal">USDT</span>
-            </div>
-          </div>
-          <div class="bg-white border border-[#7f9db9] p-2">
-            <div class="text-[10.5px] text-gray-600">ยอดเหรียญ QUBIC ในกระเป๋า:</div>
-            <div class="font-mono font-bold text-[13px] text-[#003399] mt-0.5">
-              <span id="tradeModalQubicBal">0</span> <span class="text-[10px] font-normal">QUBIC</span>
+          <!-- Exchange Price Reference Switcher -->
+          <div class="pt-1.5 border-t border-[#1c384a] flex flex-wrap items-center justify-between gap-1">
+            <span class="text-[10px] text-cyan-200 font-semibold">สลับกระดานอ้างอิง:</span>
+            <div class="flex flex-wrap items-center gap-1">
+              <button type="button" id="exRefBtn_AUTO" onclick="selectTradeExchangeRef('AUTO')" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#23d3ee] text-[#05111a] cursor-pointer">Auto</button>
+              <button type="button" id="exRefBtn_MEXC" onclick="selectTradeExchangeRef('MEXC')" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#132938] text-slate-200 hover:bg-[#1e3f56] cursor-pointer">MEXC</button>
+              <button type="button" id="exRefBtn_GATE" onclick="selectTradeExchangeRef('GATE')" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#132938] text-slate-200 hover:bg-[#1e3f56] cursor-pointer">Gate.io</button>
+              <button type="button" id="exRefBtn_BITGET" onclick="selectTradeExchangeRef('BITGET')" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#132938] text-slate-200 hover:bg-[#1e3f56] cursor-pointer">Bitget</button>
+              <button type="button" id="exRefBtn_COINEX" onclick="selectTradeExchangeRef('COINEX')" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#132938] text-slate-200 hover:bg-[#1e3f56] cursor-pointer">CoinEx</button>
+              <button type="button" id="exRefBtn_SAFETRADE" onclick="selectTradeExchangeRef('SAFETRADE')" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#132938] text-slate-200 hover:bg-[#1e3f56] cursor-pointer">SafeTrade</button>
             </div>
           </div>
         </div>
@@ -3209,6 +3203,35 @@
     // =========================================================================
     let currentQubicUsdPrice = 0.00000027;
     let currentThbRate = 34.2;
+    let selectedTradeExchangeRef = 'AUTO';
+    let exchangePriceBook = {
+      AUTO: 0.00000027,
+      MEXC: 0.00000027,
+      GATE: 0.00000027,
+      BITGET: 0.00000027,
+      COINEX: 0.00000027,
+      SAFETRADE: 0.00000027
+    };
+
+    function getActiveTradeUnitUsd() {
+      const p = exchangePriceBook[selectedTradeExchangeRef] || currentQubicUsdPrice;
+      return p > 0 ? p : 0.00000027;
+    }
+
+    function selectTradeExchangeRef(exKey) {
+      selectedTradeExchangeRef = exchangePriceBook[exKey] ? exKey : 'AUTO';
+      ['AUTO', 'MEXC', 'GATE', 'BITGET', 'COINEX', 'SAFETRADE'].forEach((k) => {
+        const btn = document.getElementById(`exRefBtn_${k}`);
+        if (!btn) return;
+        if (k === selectedTradeExchangeRef) {
+          btn.className = 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#23d3ee] text-[#05111a] cursor-pointer';
+        } else {
+          btn.className = 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#132938] text-slate-200 hover:bg-[#1e3f56] cursor-pointer';
+        }
+      });
+      updateTradeModalRates();
+      playRetroSound('click');
+    }
 
     function formatExactTimeNow() {
       const now = new Date();
@@ -3316,16 +3339,23 @@
     }
 
     function updateExchangeTickerPrices(basePrice) {
+      exchangePriceBook.AUTO = basePrice;
+      exchangePriceBook.SAFETRADE = basePrice * 1.0;
+      exchangePriceBook.MEXC = basePrice * 1.001;
+      exchangePriceBook.GATE = basePrice * 1.002;
+      exchangePriceBook.BITGET = basePrice * 0.999;
+      exchangePriceBook.COINEX = basePrice * 0.998;
+
       const spreads = [
-        { id: 'exPriceSafeTrade', mult: 1.0 },
-        { id: 'exPriceMexc', mult: 1.001 },
-        { id: 'exPriceGate', mult: 1.002 },
-        { id: 'exPriceBitget', mult: 0.999 },
-        { id: 'exPriceCoinEx', mult: 0.998 }
+        { id: 'exPriceSafeTrade', val: exchangePriceBook.SAFETRADE },
+        { id: 'exPriceMexc', val: exchangePriceBook.MEXC },
+        { id: 'exPriceGate', val: exchangePriceBook.GATE },
+        { id: 'exPriceBitget', val: exchangePriceBook.BITGET },
+        { id: 'exPriceCoinEx', val: exchangePriceBook.COINEX }
       ];
       spreads.forEach((ex) => {
         const el = document.getElementById(ex.id);
-        if (el) el.textContent = `$${(basePrice * ex.mult).toFixed(8)}`;
+        if (el) el.textContent = `$${ex.val.toFixed(8)}`;
       });
     }
 
@@ -4417,13 +4447,23 @@
     let activeTradeSide = 'buy';
 
     function updateTradeModalRates() {
-      const unitUsd = currentQubicUsdPrice > 0 ? currentQubicUsdPrice : 0.00000027;
+      const unitUsd = getActiveTradeUnitUsd();
       const qubicPerUsdt = Math.floor(1 / unitUsd);
       const liveRateEl = document.getElementById('tradeLiveRateDisplay');
       const invRateEl = document.getElementById('tradeInverseRateDisplay');
+      const srcLabelEl = document.getElementById('tradeActiveExchangeSource');
       const usdtBalEl = document.getElementById('tradeModalUsdtBal');
       const qubicBalEl = document.getElementById('tradeModalQubicBal');
 
+      const exNames = {
+        AUTO: 'Auto Market Feed',
+        MEXC: 'MEXC Spot (QUBIC/USDT)',
+        GATE: 'Gate.io Spot (QUBIC/USDT)',
+        BITGET: 'Bitget Spot (QUBIC/USDT)',
+        COINEX: 'CoinEx Spot (QUBIC/USDT)',
+        SAFETRADE: 'SafeTrade Spot (QUBIC/USDT)'
+      };
+      if (srcLabelEl) srcLabelEl.textContent = `อ้างอิงราคา: ${exNames[selectedTradeExchangeRef] || 'Auto'} • 0% Fee`;
       if (liveRateEl) liveRateEl.textContent = `1 QUBIC = $${unitUsd.toFixed(8)}`;
       if (invRateEl) invRateEl.textContent = `1 USDT ≈ ${formatNumber(qubicPerUsdt)} QUBIC`;
       if (usdtBalEl) usdtBalEl.textContent = Number(state.usdtBalance ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -4504,7 +4544,7 @@
       const payVal = Number(document.getElementById('tradePayAmountInput')?.value || 0);
       const outEl = document.getElementById('tradeReceiveAmountOutput');
       if (!outEl) return;
-      const unitUsd = currentQubicUsdPrice > 0 ? currentQubicUsdPrice : 0.00000027;
+      const unitUsd = getActiveTradeUnitUsd();
 
       if (payVal <= 0 || isNaN(payVal)) {
         outEl.value = '0';
@@ -4780,7 +4820,7 @@
       errBox.classList.add('hidden');
 
       const payVal = Number(document.getElementById('tradePayAmountInput').value);
-      const unitUsd = currentQubicUsdPrice > 0 ? currentQubicUsdPrice : 0.00000027;
+      const unitUsd = getActiveTradeUnitUsd();
 
       if (!payVal || payVal <= 0 || isNaN(payVal)) {
         errBox.textContent = 'กรุณากรอกจำนวนเหรียญที่ต้องการซื้อขายให้ถูกต้อง';
