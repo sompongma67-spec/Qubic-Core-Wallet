@@ -2867,7 +2867,6 @@
       const balAmountEl = document.getElementById('balanceAmount');
       if (addrInputEl) addrInputEl.value = state.address;
       if (balAmountEl) balAmountEl.textContent = formatNumber(state.balance);
-      if (usdtBalEl) usdtBalEl.textContent = Number(state.usdtBalance ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
       const accounts = Array.isArray(state.accounts) ? state.accounts : [];
       const activeIdx = Math.min(Math.max(0, state.activeAccountIndex || 0), Math.max(0, accounts.length - 1));
@@ -3980,9 +3979,9 @@
       if (tradeMenu) tradeMenu.classList.add('hidden');
     }
 
-    function toggleTradeExchangeMenu(event) {
+    function toggleXpAccountDropdown(event) {
       if (event) event.stopPropagation();
-      const menu = document.getElementById('tradeExchangeDropdown');
+      const menu = document.getElementById('xpAccountDropdownMenu');
       if (!menu) return;
       const wasHidden = menu.classList.contains('hidden');
       closeAllMenus();
@@ -4132,6 +4131,29 @@
       closeAllMenus();
       updateTradeModalRates();
       document.getElementById('tradeModal').classList.remove('hidden');
+      playRetroSound('click');
+    }
+
+    function openSendModal() {
+      closeAllMenus();
+      document.getElementById('sendErrorBox').classList.add('hidden');
+      document.getElementById('sendProgressBox').classList.add('hidden');
+      document.getElementById('sendToInput').value = '';
+      document.getElementById('sendAmountInput').value = '';
+      document.getElementById('sendLabelInput').value = '';
+      const modalBal = document.getElementById('modalAvailableBalance');
+      if (modalBal) modalBal.textContent = formatNumber(state.balance);
+      const signStatus = document.getElementById('modalSigningStatus');
+      if (signStatus) {
+        if (state.seed && isValidQubicSeed(state.seed)) {
+          signStatus.textContent = 'Active 55-char Seed Ready';
+          signStatus.className = 'font-semibold text-emerald-700';
+        } else {
+          signStatus.textContent = 'Watch-Only (No Seed Loaded)';
+          signStatus.className = 'font-semibold text-amber-700';
+        }
+      }
+      document.getElementById('sendModal').classList.remove('hidden');
       playRetroSound('click');
     }
 
@@ -4461,6 +4483,83 @@
       document.getElementById('trayClock').textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
     }
 
+    function bringWindowToFront(winEl) {
+      const w1 = document.getElementById('xpLeftMarketPanel');
+      const w2 = document.getElementById('walletWindow');
+      if (w1) w1.style.zIndex = '20';
+      if (w2) w2.style.zIndex = '20';
+      if (winEl) winEl.style.zIndex = '25';
+    }
+
+    function resetXpWindowPositions() {
+      state.windowPositions = {};
+      ['xpLeftMarketPanel', 'walletWindow'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.style.transform = '';
+          el.dataset.dragX = '0';
+          el.dataset.dragY = '0';
+        }
+      });
+      saveState();
+      playRetroSound('click');
+    }
+
+    function makeXpWindowDraggable(winId, handleId, posKey) {
+      const winEl = document.getElementById(winId);
+      const handleEl = document.getElementById(handleId);
+      if (!winEl || !handleEl) return;
+
+      const saved = state.windowPositions && state.windowPositions[posKey];
+      let curX = saved ? Number(saved.x || 0) : 0;
+      let curY = saved ? Number(saved.y || 0) : 0;
+      winEl.dataset.dragX = String(curX);
+      winEl.dataset.dragY = String(curY);
+      if ((curX !== 0 || curY !== 0) && window.innerWidth >= 1280) {
+        winEl.style.transform = `translate3d(${curX}px, ${curY}px, 0)`;
+      }
+
+      let isDragging = false;
+      let startX = 0;
+      let startY = 0;
+
+      const onStart = (clientX, clientY) => {
+        if (window.innerWidth < 1280) return;
+        bringWindowToFront(winEl);
+        isDragging = true;
+        curX = Number(winEl.dataset.dragX || 0);
+        curY = Number(winEl.dataset.dragY || 0);
+        startX = clientX - curX;
+        startY = clientY - curY;
+      };
+
+      const onMove = (clientX, clientY) => {
+        if (!isDragging) return;
+        curX = clientX - startX;
+        curY = clientY - startY;
+        winEl.dataset.dragX = String(curX);
+        winEl.dataset.dragY = String(curY);
+        winEl.style.transform = `translate3d(${curX}px, ${curY}px, 0)`;
+      };
+
+      const onEnd = () => {
+        if (!isDragging) return;
+        isDragging = false;
+        if (!state.windowPositions) state.windowPositions = {};
+        state.windowPositions[posKey] = { x: curX, y: curY };
+        saveState();
+      };
+
+      handleEl.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        onStart(e.clientX, e.clientY);
+      });
+      window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
+      window.addEventListener('mouseup', onEnd);
+    }
+
+    // =========================================================================
+    // 8B. Desktop Wallpaper & Background CustomIZER
     // =========================================================================
     // 8B. Desktop Wallpaper & Background Customizer
     // =========================================================================
