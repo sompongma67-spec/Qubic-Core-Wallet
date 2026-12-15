@@ -979,8 +979,8 @@
 
       <!-- Window Client Content -->
       <div id="walletBody">
-        <!-- Sticky Top Menus & Primary Actions -->
-        <div class="xl:sticky xl:top-[32px] z-40 bg-[#ece9d8] shadow-sm">
+        <!-- Top Menus & Primary Actions -->
+        <div class="relative z-40 bg-[#ece9d8] shadow-sm">
           <!-- Menu Bar: File | Options | Help -->
           <div class="xp-menubar">
             <div class="xp-menu-item" onclick="toggleMenu(event, 'menuFile')">
@@ -1454,6 +1454,12 @@
     </button>
 
     <button id="taskbarWalletBtn" type="button" class="xp-taskbar-item active-tab" onclick="toggleMinimizeWindow()">
+      <svg class="w-3.5 h-3.5 shrink-0">
+        <use href="#qubic-logo-coin"></use>
+      </svg>
+      <span>Qubic</span>
+    </button>
+
     <button type="button" class="xp-taskbar-item" onclick="openTradeModal('buy')" title="เปิดคู่เทรด USDT / QUBIC">
       <span class="w-3.5 h-3.5 rounded-full bg-[#26a17b] text-white inline-flex items-center justify-center text-[9px] font-bold">₮</span>
       <span class="sm:hidden">Trade</span>
@@ -1569,9 +1575,8 @@
 
           <div>
             <div class="flex items-center justify-between mb-1">
-          <div class="flex items-center justify-between text-[10] text-gray-600 pt-0.5">
-            <span>ยอดปัจจุบัน: <strong id="depositModalCurUsdt" class="text-emerald-800">0.00 USDT</strong></span>
-            <div class="flex items-center gap-1">
+              <label id="tradePayInputLabel" for="tradePayAmountInput" class="font-bold">จำนวน USDT ที่ต้องการจ่าย (Pay USDT):</label>
+              <div class="flex items-center gap-1">
                 <button type="button" onclick="setTradePercent(25)" class="xp-btn py-0 px-1.5 text-[10px]">25%</button>
                 <button type="button" onclick="setTradePercent(50)" class="xp-btn py-0 px-1.5 text-[10px]">50%</button>
                 <button type="button" onclick="setTradePercent(75)" class="xp-btn py-0 px-1.5 text-[10px]">75%</button>
@@ -3978,23 +3983,44 @@
           .setTick(targetTick);
 
         const signedBytes = await tx.build(state.seed);
-        let binary = '';
-        for (let i = 0; i < signedBytes.length; i++) {
-          binary += String.fromCharCode(signedBytes[i]);
+        let encodedTxBase64 = '';
+        if (typeof tx.encodeTransactionToBase64 === 'function') {
+          encodedTxBase64 = tx.encodeTransactionToBase64(signedBytes);
+        } else if (typeof signedBytes === 'string') {
+          encodedTxBase64 = signedBytes;
+        } else {
+          let binary = '';
+          const byteArr = signedBytes instanceof Uint8Array ? signedBytes : new Uint8Array(signedBytes);
+          for (let i = 0; i < byteArr.length; i++) {
+            binary += String.fromCharCode(byteArr[i]);
+          }
+          encodedTxBase64 = window.btoa(binary);
         }
-        const encodedTxBase64 = window.btoa(binary);
 
         progBox.textContent = '3/3 Broadcasting signed transaction to Qubic Mainnet Computors...';
 
-        const broadcastRes = await fetch(`${QUBIC_RPC_URL}/v1/broadcast-transaction`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ encodedTransaction: encodedTxBase64 })
-        });
-
-        const broadcastJson = await broadcastRes.json();
-        if (!broadcastRes.ok) {
-          throw new Error(broadcastJson?.message || `Mainnet RPC rejected broadcast (${broadcastRes.status})`);
+        const rpcEndpoints = [QUBIC_RPC_URL, 'https://rpc-2.qubic.org'];
+        let broadcastJson = null;
+        let lastRpcErr = null;
+        for (const ep of rpcEndpoints) {
+          try {
+            const broadcastRes = await fetch(`${ep}/v1/broadcast-transaction`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ encodedTransaction: encodedTxBase64 })
+            });
+            const data = await broadcastRes.json();
+            if (!broadcastRes.ok) {
+              throw new Error(data?.message || `Mainnet RPC rejected broadcast (${broadcastRes.status})`);
+            }
+            broadcastJson = data;
+            break;
+          } catch (e) {
+            lastRpcErr = e;
+          }
+        }
+        if (!broadcastJson) {
+          throw lastRpcErr || new Error('ไม่สามารถเชื่อมต่อโหนด Qubic Mainnet RPC ได้ในขณะนี้');
         }
 
         const txId = broadcastJson.transactionId || `tx_local_${Date.now()}`;
@@ -4003,7 +4029,7 @@
         const descParts = [`To: ${toAddr.slice(0, 12)}... (Mainnet)`];
         if (label) descParts.push(label);
 
-        state.balance -= amount;
+        state.balance = Math.max(0, Number(state.balance) - amount);
         state.transactions.unshift({
           id: txId,
           type: 'sent',
@@ -4013,6 +4039,24 @@
           description: descParts.join(' - '),
           amount
         });
+
+        // If recipient is one of the user's own accounts in this wallet, credit it as well
+        const ownDestAcc = Array.isArray(state.accounts)
+          ? state.accounts.find((a) => a.address === toAddr && a.address !== state.address)
+          : null;
+        if (ownDestAcc) {
+          ownDestAcc.balance = Number(ownDestAcc.balance || 0) + amount;
+          if (!Array.isArray(ownDestAcc.transactions)) ownDestAcc.transactions = [];
+          ownDestAcc.transactions.unshift({
+            id: `${txId}_recv`,
+            type: 'received',
+            status: 'unconfirmed',
+            confirmations: 0,
+            dateStr: `${formatDateTime(new Date())} (#${formatNumber(targetTick)})`,
+            description: `From: ${state.address.slice(0, 12)}... (${state.accountLabel})`,
+            amount
+          });
+        }
 
         saveState();
         renderAll();
@@ -4409,27 +4453,33 @@
       const subBtn = document.getElementById('tradeSubmitBtn');
 
       document.getElementById('tradeErrorBox')?.classList.add('hidden');
-      document.getElementById('tradePayAmountInput').value = '';
-      document.getElementById('tradeReceiveAmountOutput').value = '0';
+      const payIn = document.getElementById('tradePayAmountInput');
+      const recOut = document.getElementById('tradeReceiveAmountOutput');
+      if (payIn) payIn.value = '';
+      if (recOut) recOut.value = '0';
 
       if (activeTradeSide === 'buy') {
-        buyBtn.className = 'py-1.5 font-bold text-center rounded-sm bg-emerald-600 text-white shadow cursor-pointer transition';
-        sellBtn.className = 'py-1.5 font-bold text-center rounded-sm bg-[#ece9d8] text-gray-800 hover:bg-white cursor-pointer transition';
-        payLabel.textContent = 'จำนวน USDT ที่ต้องการจ่าย (Pay USDT):';
-        recLabel.textContent = 'จำนวน QUBIC ที่จะได้รับโดยประมาณ (Receive QUBIC):';
-        payUnit.textContent = 'USDT';
-        recUnit.textContent = 'QUBIC';
-        subBtn.textContent = '⚡ ยืนยันซื้อ QUBIC ทันที';
-        subBtn.className = 'xp-btn font-bold px-4 py-1 text-emerald-900';
+        if (buyBtn) buyBtn.className = 'py-1.5 font-bold text-center rounded-sm bg-emerald-600 text-white shadow cursor-pointer transition';
+        if (sellBtn) sellBtn.className = 'py-1.5 font-bold text-center rounded-sm bg-[#ece9d8] text-gray-800 hover:bg-white cursor-pointer transition';
+        if (payLabel) payLabel.textContent = 'จำนวน USDT ที่ต้องการจ่าย (Pay USDT):';
+        if (recLabel) recLabel.textContent = 'จำนวน QUBIC ที่จะได้รับโดยประมาณ (Receive QUBIC):';
+        if (payUnit) payUnit.textContent = 'USDT';
+        if (recUnit) recUnit.textContent = 'QUBIC';
+        if (subBtn) {
+          subBtn.textContent = '⚡ ยืนยันซื้อ QUBIC ทันที';
+          subBtn.className = 'xp-btn font-bold px-4 py-1 text-emerald-900';
+        }
       } else {
-        sellBtn.className = 'py-1.5 font-bold text-center rounded-sm bg-rose-600 text-white shadow cursor-pointer transition';
-        buyBtn.className = 'py-1.5 font-bold text-center rounded-sm bg-[#ece9d8] text-gray-800 hover:bg-white cursor-pointer transition';
-        payLabel.textContent = 'จำนวน QUBIC ที่ต้องการขาย (Sell QUBIC):';
-        recLabel.textContent = 'จำนวน USDT ที่จะได้รับโดยประมาณ (Receive USDT):';
-        payUnit.textContent = 'QUBIC';
-        recUnit.textContent = 'USDT';
-        subBtn.textContent = '⚡ ยืนยันขาย QUBIC ทันที';
-        subBtn.className = 'xp-btn font-bold px-4 py-1 text-rose-800';
+        if (sellBtn) sellBtn.className = 'py-1.5 font-bold text-center rounded-sm bg-rose-600 text-white shadow cursor-pointer transition';
+        if (buyBtn) buyBtn.className = 'py-1.5 font-bold text-center rounded-sm bg-[#ece9d8] text-gray-800 hover:bg-white cursor-pointer transition';
+        if (payLabel) payLabel.textContent = 'จำนวน QUBIC ที่ต้องการขาย (Sell QUBIC):';
+        if (recLabel) recLabel.textContent = 'จำนวน USDT ที่จะได้รับโดยประมาณ (Receive USDT):';
+        if (payUnit) payUnit.textContent = 'QUBIC';
+        if (recUnit) recUnit.textContent = 'USDT';
+        if (subBtn) {
+          subBtn.textContent = '⚡ ยืนยันขาย QUBIC ทันที';
+          subBtn.className = 'xp-btn font-bold px-4 py-1 text-rose-800';
+        }
       }
       playRetroSound('click');
     }
