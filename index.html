@@ -782,7 +782,7 @@
   <!-- ===================================================================== -->
   <!-- VIEW 1: RETRO WINDOWS XP EDITION (v0.1.0)                             -->
   <!-- ===================================================================== -->
-  <main id="xpEditionView" class="flex-1 flex flex-col xl:flex-row items-stretch xl:items-center justify-start xl:justify-center gap-3.5 px-2 sm:px-5 pt-[calc(10px+env(safe-area-inset-top,0px))] pb-20 sm:pb-5 relative w-full overflow-x-hidden">
+  <main id="xpEditionView" class="flex-1 flex flex-col xl:flex-row items-stretch xl:items-center justify-between xl:justify-center gap-2 sm:gap-3.5 px-1.5 sm:px-5 pt-[calc(6px+env(safe-area-inset-top,0px))] pb-1 sm:pb-2 relative w-full overflow-x-hidden">
     <!-- UPPER-RIGHT DESKTOP SHORTCUTS -->
     <div class="hidden md:flex flex-col items-center gap-3 absolute top-4 right-5 z-10">
       <a
@@ -1373,7 +1373,7 @@
         </div>
 
         <!-- Tabs + Transactions List Section -->
-        <div class="px-3 pb-3">
+        <div class="px-3 pb-2.5">
           <div class="flex flex-wrap items-end justify-between gap-2 pl-0.5">
             <div class="flex items-end gap-0.5">
               <button type="button" id="tabAll" class="xp-tab active" onclick="setTxFilter('all')">
@@ -1543,7 +1543,7 @@
       onclick="openOfficialQubicWallet()"
       title="กดเพื่อเปิดหน้าวอเล็ต Qubic (wallet.qubic.org)"
       aria-label="Open Qubic Wallet"
-      class="fixed bottom-14 sm:bottom-12 right-3 sm:right-4 z-[90] w-[52px] h-[52px] sm:w-14 sm:h-14 rounded-full bg-[#091622] border-2 border-[#5bd4f8] shadow-[0_6px_22px_rgba(35,211,238,0.45)] flex items-center justify-center active:scale-95 hover:scale-105 transition-transform cursor-pointer group"
+      class="fixed bottom-11 sm:bottom-9 right-3 sm:right-4 z-[90] w-[52px] h-[52px] sm:w-14 sm:h-14 rounded-full bg-[#091622] border-2 border-[#5bd4f8] shadow-[0_6px_22px_rgba(35,211,238,0.45)] flex items-center justify-center active:scale-95 hover:scale-105 transition-transform cursor-pointer group"
     >
       <svg class="w-10 h-10 sm:w-11 sm:h-11 drop-shadow">
         <use href="#qubic-logo-coin"></use>
@@ -2541,6 +2541,43 @@
     </div>
   </div>
 
+  <!-- ===================================================================== -->
+  <!-- MODAL 10: RENAME ACCOUNT DIALOG (MODERN CARD 3-DOT MENU)             -->
+  <!-- ===================================================================== -->
+  <div id="renameAccountModal" class="xp-modal-overlay hidden" onclick="closeModalOnBackdrop(event, 'renameAccountModal')">
+    <div class="xp-window w-full max-w-[380px]" onclick="event.stopPropagation()">
+      <div class="xp-titlebar">
+        <div class="flex items-center gap-2">
+          <span>✏️</span>
+          <span>เปลี่ยนชื่อแอคเค้า (Edit Account Name)</span>
+        </div>
+        <button type="button" class="xp-cap-btn red" onclick="closeModal('renameAccountModal')">
+          <svg width="10" height="10" viewBox="0 0 10 10">
+            <path d="M2 2 L8 8 M8 2 L2 8" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+      <form onsubmit="handleSaveRenamedAccount(event)" class="p-4 space-y-3 text-[12px]">
+        <input id="renameAccountIndexInput" type="hidden" value="0" />
+        <div>
+          <label for="renameAccountNameInput" class="block font-bold mb-1">ชื่อแอคเค้าใหม่:</label>
+          <input
+            id="renameAccountNameInput"
+            type="text"
+            required
+            maxlength="40"
+            placeholder="เช่น Account 1, Main Wallet, Trading..."
+            class="xp-input w-full"
+          />
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-[#d4d0c8]">
+          <button type="submit" class="xp-btn font-bold px-4">บันทึกชื่อ</button>
+          <button type="button" class="xp-btn px-3" onclick="closeModal('renameAccountModal')">ยกเลิก</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Hidden File Inputs -->
   <input id="wallpaperFileInput" type="file" accept="image/*" class="hidden" onchange="handleWallpaperFileSelected(event)" />
   <input id="backupFileInput" type="file" accept=".json,application/json" class="hidden" onchange="handleImportBackupFile(event)" />
@@ -2655,9 +2692,10 @@
     let autoRefreshTimer = null;
     let audioCtx = null;
 
-    // Seed Visibility Trackers (In-memory, defaults to hidden for security)
+    // Seed Visibility & Modern 3-Dot Menu Trackers (In-memory)
     const revealedAccountSeeds = {};
     let allModernSeedsRevealed = false;
+    let openModernCardMenuIndex = null;
 
     function loadState() {
       try {
@@ -2957,8 +2995,134 @@
     }
 
     // =========================================================================
-    // 1A-3. Seed Visibility Eye Toggle Functions (Modern Cards & Modal)
+    // 1A-3. Seed Visibility Eye Toggle & Modern 3-Dot Card Actions
     // =========================================================================
+    function toggleModernCardMenu(idx, event) {
+      if (event) event.stopPropagation();
+      closeAllMenus();
+      openModernCardMenuIndex = openModernCardMenuIndex === idx ? null : idx;
+      renderModernView();
+      playRetroSound('click');
+    }
+
+    function closeModernCardMenu() {
+      if (openModernCardMenuIndex !== null) {
+        openModernCardMenuIndex = null;
+        renderModernView();
+      }
+    }
+
+    async function revealAccountSeedFromMenu(idx, event) {
+      if (event) event.stopPropagation();
+      openModernCardMenuIndex = null;
+      await switchActiveAccount(idx);
+      const acc = state.accounts[idx];
+      const accKey = acc.id || acc.address;
+      revealedAccountSeeds[accKey] = true;
+      renderModernView();
+      openIdentityModal('generate');
+      const seedInp = document.getElementById('activeSeedDisplay');
+      const eyeBtn = document.getElementById('toggleActiveSeedEyeBtn');
+      if (seedInp && acc.seed) {
+        seedInp.type = 'text';
+        if (eyeBtn) eyeBtn.textContent = '🙈 ซ่อน';
+      }
+      playRetroSound('click');
+    }
+
+    function openRenameAccountModal(idx, event) {
+      if (event) event.stopPropagation();
+      openModernCardMenuIndex = null;
+      const acc = state.accounts[idx];
+      if (!acc) return;
+      document.getElementById('renameAccountIndexInput').value = String(idx);
+      document.getElementById('renameAccountNameInput').value = acc.label || `Account ${idx + 1}`;
+      document.getElementById('renameAccountModal').classList.remove('hidden');
+      setTimeout(() => {
+        const inp = document.getElementById('renameAccountNameInput');
+        inp?.focus();
+        inp?.select();
+      }, 60);
+      renderModernView();
+      playRetroSound('click');
+    }
+
+    async function handleSaveRenamedAccount(event) {
+      event.preventDefault();
+      const idx = Number(document.getElementById('renameAccountIndexInput').value);
+      const newName = document.getElementById('renameAccountNameInput').value.trim();
+      if (!newName || !Array.isArray(state.accounts) || !state.accounts[idx]) return;
+
+      state.accounts[idx].label = newName;
+      if (state.activeAccountIndex === idx) {
+        state.accountLabel = newName;
+      }
+      await saveState();
+      closeModal('renameAccountModal');
+      renderAll();
+      playRetroSound('click');
+      setStatus(`เปลี่ยนชื่อแอคเค้าเป็น "${newName}" เรียบร้อยแล้ว`);
+    }
+
+    async function deleteAccountFromMenu(idx, event) {
+      if (event) event.stopPropagation();
+      openModernCardMenuIndex = null;
+      if (!Array.isArray(state.accounts) || !state.accounts[idx]) return;
+      const target = state.accounts[idx];
+
+      if (state.accounts.length <= 1) {
+        if (!window.confirm(`คุณมีบัญชี "${target.label}" เพียงบัญชีเดียว ต้องการรีเซ็ตและสร้างบัญชีใหม่แทนหรือไม่?`)) {
+          renderModernView();
+          return;
+        }
+        const freshSeed = createRandom55CharSeed();
+        const kp = await deriveQubicKeypair(freshSeed);
+        state.accounts = [
+          {
+            id: 'acc_' + Date.now(),
+            label: 'Account 1',
+            address: kp.publicId,
+            seed: kp.seed,
+            balance: 0,
+            transactions: []
+          }
+        ];
+        state.activeAccountIndex = 0;
+        state.address = kp.publicId;
+        state.seed = kp.seed;
+        state.accountLabel = 'Account 1';
+        state.balance = 0;
+        state.transactions = [];
+        await saveState();
+        renderAll();
+        playRetroSound('click');
+        setStatus('รีเซ็ตบัญชีใหม่เรียบร้อยแล้ว');
+        return;
+      }
+
+      if (!window.confirm(`ยืนยันการลบบัญชี "${target.label}" (${target.address.slice(0, 12)}...)?`)) {
+        renderModernView();
+        return;
+      }
+
+      state.accounts.splice(idx, 1);
+      if (idx < state.activeAccountIndex) {
+        state.activeAccountIndex -= 1;
+      } else if (idx === state.activeAccountIndex) {
+        state.activeAccountIndex = Math.min(state.activeAccountIndex, state.accounts.length - 1);
+      }
+      const nextAcc = state.accounts[state.activeAccountIndex];
+      state.address = nextAcc.address;
+      state.seed = nextAcc.seed || '';
+      state.accountLabel = nextAcc.label;
+      state.balance = nextAcc.balance || 0;
+      state.transactions = Array.isArray(nextAcc.transactions) ? nextAcc.transactions : [];
+      await saveState();
+      renderAll();
+      playRetroSound('click');
+      setStatus(`ลบบัญชี "${target.label}" เรียบร้อยแล้ว`);
+    }
+
     function toggleModernCardSeed(accId, event) {
       if (event) event.stopPropagation();
       revealedAccountSeeds[accId] = !revealedAccountSeeds[accId];
@@ -3591,6 +3755,7 @@
 
     async function switchUiVersion(version) {
       closeAllMenus();
+      openModernCardMenuIndex = null;
       state.uiVersion = version === 'modern' ? 'modern' : 'xp';
       await saveState();
       applyUiVersion();
@@ -3692,9 +3857,10 @@
                   </div>
                 </td>
                 <td class="px-4 py-3 text-right font-mono font-semibold mod-accent-text">${formatNumber(acc.balance || 0)} QUBIC</td>
-                <td class="px-4 py-3 text-right">
+                <td class="px-4 py-3 text-right whitespace-nowrap">
+                  <button type="button" onclick="openRenameAccountModal(${idx}, event)" class="mod-accent-text hover:underline mr-2">Rename</button>
                   <button type="button" onclick="event.stopPropagation(); switchActiveAccount(${idx}); openSendModal()" class="mod-accent-text hover:underline mr-2">Send</button>
-                  ${accounts.length > 1 ? `<button type="button" onclick="removeAccountAtIndex(${idx}, event)" class="text-rose-400 hover:underline">Remove</button>` : ''}
+                  <button type="button" onclick="deleteAccountFromMenu(${idx}, event)" class="text-rose-400 hover:underline">Delete</button>
                 </td>
               </tr>
             `;
@@ -3720,11 +3886,12 @@
               : isRevealed
               ? acc.seed
               : '•••••••••••••••••••••••••••••••••••••••';
+            const isMenuOpen = openModernCardMenuIndex === idx;
 
             return `
               <div
                 onclick="switchActiveAccount(${idx})"
-                class="mod-card rounded-xl p-6 flex flex-col justify-between min-h-[245px] shadow-md cursor-pointer transition"
+                class="mod-card rounded-xl p-6 flex flex-col justify-between min-h-[245px] shadow-md cursor-pointer transition relative"
                 style="${isActive ? 'border-color: var(--mod-accent); box-shadow: 0 0 0 1px var(--mod-accent);' : ''}"
               >
                 <div>
@@ -3732,7 +3899,6 @@
                     <div class="text-sm font-medium truncate">${escapeHtml(acc.label)}</div>
                     <div class="flex items-center gap-1">
                       ${isActive ? '<span class="text-[10px] px-1.5 py-0.5 rounded font-semibold mod-accent-btn">Active</span>' : ''}
-                      ${accounts.length > 1 ? `<button type="button" onclick="removeAccountAtIndex(${idx}, event)" title="Remove Account" class="opacity-60 hover:text-rose-400 text-xs px-1">✕</button>` : ''}
                     </div>
                   </div>
 
@@ -3781,7 +3947,7 @@
                   </div>
                 </div>
 
-                <div class="pt-4 flex items-center justify-center gap-3.5">
+                <div class="pt-4 flex items-center justify-center gap-3 sm:gap-3.5 relative">
                   <button type="button" onclick="event.stopPropagation(); switchActiveAccount(${idx}); openSendModal()" title="Send / Payment" class="modern-card-action">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
                   </button>
@@ -3794,9 +3960,56 @@
                   <button type="button" onclick="event.stopPropagation(); window.open('https://explorer.qubic.org/network/address/${acc.address}', '_blank', 'noopener')" title="View on Qubic Explorer" class="modern-card-action">
                     <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
                   </button>
-                  <button type="button" onclick="event.stopPropagation(); switchActiveAccount(${idx}); openIdentityModal('generate')" title="Account Seed / Details" class="modern-card-action">
-                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z"/></svg>
-                  </button>
+
+                  <!-- 3-Dot Action Menu Button -->
+                  <div class="relative" onclick="event.stopPropagation()">
+                    <button
+                      type="button"
+                      onclick="toggleModernCardMenu(${idx}, event)"
+                      title="ตัวเลือกเพิ่มเติม (ดู SEED / เปลี่ยนชื่อ / ลบแอคเค้า)"
+                      class="modern-card-action ${isMenuOpen ? 'ring-1' : ''}"
+                      style="${isMenuOpen ? 'background-color: var(--mod-hover-bg); ring-color: var(--mod-accent);' : ''}"
+                    >
+                      <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z"/></svg>
+                    </button>
+
+                    ${
+                      isMenuOpen
+                        ? `
+                          <div
+                            class="fixed sm:absolute left-1/2 sm:left-auto -translate-x-1/2 sm:translate-x-0 sm:right-0 bottom-4 sm:bottom-full sm:mb-2 w-[86vw] max-w-[240px] sm:w-56 mod-card rounded-xl shadow-2xl py-1.5 z-[80] text-left border"
+                            style="border-color: var(--mod-border);"
+                          >
+                            <button
+                              type="button"
+                              onclick="revealAccountSeedFromMenu(${idx}, event)"
+                              class="w-full px-3.5 py-2.5 text-xs flex items-center gap-2.5 hover:bg-white/10 transition text-left"
+                            >
+                              <span>🔑</span>
+                              <span>ดู SEED (Reveal 55-char seed)</span>
+                            </button>
+                            <button
+                              type="button"
+                              onclick="openRenameAccountModal(${idx}, event)"
+                              class="w-full px-3.5 py-2.5 text-xs flex items-center gap-2.5 hover:bg-white/10 transition text-left"
+                            >
+                              <span>✏️</span>
+                              <span>เปลี่ยนชื่อแอคเค้า</span>
+                            </button>
+                            <div class="my-1 border-t" style="border-color: var(--mod-border);"></div>
+                            <button
+                              type="button"
+                              onclick="deleteAccountFromMenu(${idx}, event)"
+                              class="w-full px-3.5 py-2.5 text-xs flex items-center gap-2.5 text-rose-400 hover:bg-rose-500/15 transition text-left font-medium"
+                            >
+                              <span>🗑️</span>
+                              <span>ลบแอคเค้า</span>
+                            </button>
+                          </div>
+                        `
+                        : ''
+                    }
+                  </div>
                 </div>
               </div>
             `;
@@ -4326,14 +4539,12 @@
           mediaEl.src = track.url;
         }
         mediaEl.volume = winampState.volume;
-        mediaEl.play();
+        mediaEl.play().catch(() => {});
         winampState.isPlaying = true;
-
         mediaEl.ontimeupdate = () => {
+          if (!mediaEl.duration) return;
           updateWinampTimer(mediaEl.currentTime);
-          if (mediaEl.duration) {
-            document.getElementById('winampSeekBar').value = Math.floor((mediaEl.currentTime / mediaEl.duration) * 100);
-          }
+          document.getElementById('winampSeekBar').value = Math.floor((mediaEl.currentTime / mediaEl.duration) * 100);
         };
         mediaEl.onended = () => winampNextTrack();
       }
@@ -4343,12 +4554,12 @@
     function winampPause() {
       winampState.isPlaying = false;
       if (winampState.synthTimer) clearInterval(winampState.synthTimer);
-      const mediaEl = document.getElementById('winampVideoEl');
-      if (mediaEl) mediaEl.pause();
+      document.getElementById('winampVideoEl')?.pause();
     }
 
     function winampStop() {
-      winampPause();
+      winampState.isPlaying = false;
+      if (winampState.synthTimer) clearInterval(winampState.synthTimer);
       winampState.synthElapsed = 0;
       winampState.synthStep = 0;
       const mediaEl = document.getElementById('winampVideoEl');
@@ -4361,13 +4572,15 @@
     }
 
     function winampNextTrack() {
-      const next = (winampState.currentIndex + 1) % winampState.playlist.length;
-      selectWinampTrack(next);
+      winampStop();
+      winampState.currentIndex = (winampState.currentIndex + 1) % winampState.playlist.length;
+      winampPlay();
     }
 
     function winampPrevTrack() {
-      const prev = (winampState.currentIndex - 1 + winampState.playlist.length) % winampState.playlist.length;
-      selectWinampTrack(prev);
+      winampStop();
+      winampState.currentIndex = (winampState.currentIndex - 1 + winampState.playlist.length) % winampState.playlist.length;
+      winampPlay();
     }
 
     function setWinampVolume(val) {
@@ -4377,530 +4590,121 @@
     }
 
     function seekWinampMedia(pct) {
+      const track = winampState.playlist[winampState.currentIndex];
       const mediaEl = document.getElementById('winampVideoEl');
-      if (mediaEl && mediaEl.duration) {
+      if (track && track.type !== 'synth' && mediaEl && mediaEl.duration) {
         mediaEl.currentTime = (Number(pct) / 100) * mediaEl.duration;
+      } else {
+        winampState.synthElapsed = (Number(pct) / 100) * 60;
+        updateWinampTimer(winampState.synthElapsed);
       }
     }
 
-    function updateWinampTimer(sec) {
-      const s = Math.floor(sec || 0);
-      const mins = String(Math.floor(s / 60)).padStart(2, '0');
-      const secs = String(s % 60).padStart(2, '0');
+    function updateWinampTimer(seconds) {
+      const total = Math.max(0, Math.floor(seconds));
+      const mm = String(Math.floor(total / 60)).padStart(2, '0');
+      const ss = String(total % 60).padStart(2, '0');
       const el = document.getElementById('winampTimerDisplay');
-      if (el) el.textContent = `${mins}:${secs}`;
+      if (el) el.textContent = `${mm}:${ss}`;
     }
 
-    let winampAnimId = null;
+    let visualizerRafId = null;
     function startWinampVisualizerLoop() {
-      if (winampAnimId) cancelAnimationFrame(winampAnimId);
+      if (visualizerRafId) cancelAnimationFrame(visualizerRafId);
       const canvas = document.getElementById('winampSpectrumCanvas');
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
+      const bars = 24;
+      const bufferLength = winampState.analyser ? winampState.analyser.frequencyBinCount : bars;
+      const dataArray = new Uint8Array(bufferLength);
 
-      function drawFrame() {
-        const w = canvas.width;
-        const h = canvas.height;
+      function draw() {
         ctx.fillStyle = '#030805';
-        ctx.fillRect(0, 0, w, h);
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        const bars = 24;
-        const barW = Math.floor(w / bars) - 2;
-        let freqData = null;
         if (winampState.analyser && winampState.isPlaying) {
-          freqData = new Uint8Array(winampState.analyser.frequencyBinCount);
-          winampState.analyser.getByteFrequencyData(freqData);
+          winampState.analyser.getByteFrequencyData(dataArray);
         }
 
+        const barW = Math.floor(canvas.width / bars) - 2;
         for (let i = 0; i < bars; i++) {
-          let level = 2;
-          if (winampState.isPlaying && freqData) {
-            const val = freqData[i % freqData.length] || 0;
-            level = Math.max(3, Math.floor((val / 255) * (h - 6)));
-          } else if (winampState.isPlaying) {
-            level = Math.max(4, Math.floor((Math.sin(Date.now() * 0.012 + i * 0.6) * 0.5 + 0.5) * (h - 10)));
+          let h = 3;
+          if (winampState.isPlaying) {
+            const binVal = winampState.analyser ? dataArray[i % bufferLength] / 255 : 0;
+            const wave = 0.25 + 0.55 * Math.abs(Math.sin(Date.now() * 0.008 + i * 0.45));
+            h = Math.max(4, Math.floor(Math.max(binVal, wave) * (canvas.height - 6)));
           }
-
           const x = i * (barW + 2) + 2;
-          const grad = ctx.createLinearGradient(0, h, 0, 0);
-          if (winampState.theme === 'cyan') {
-            grad.addColorStop(0, '#0284c7');
-            grad.addColorStop(0.65, '#22d3ee');
-            grad.addColorStop(0.95, '#e0f2fe');
-          } else if (winampState.theme === 'gold') {
-            grad.addColorStop(0, '#b45309');
-            grad.addColorStop(0.65, '#facc15');
-            grad.addColorStop(0.95, '#fef08a');
-          } else if (winampState.theme === 'purple') {
-            grad.addColorStop(0, '#7e22ce');
-            grad.addColorStop(0.65, '#c084fc');
-            grad.addColorStop(0.95, '#f3e8ff');
-          } else {
-            grad.addColorStop(0, '#16a34a');
-            grad.addColorStop(0.65, '#39ff14');
-            grad.addColorStop(0.9, '#facc15');
-            grad.addColorStop(1, '#ef4444');
-          }
+          const y = canvas.height - h;
+          const grad = ctx.createLinearGradient(0, y, 0, canvas.height);
+          grad.addColorStop(0, '#ff3b30');
+          grad.addColorStop(0.35, '#ffcc00');
+          grad.addColorStop(1, '#39ff14');
           ctx.fillStyle = grad;
-
-          for (let y = h - 2; y > h - level; y -= 4) {
-            ctx.fillRect(x, y - 2, barW, 2.5);
-          }
-          ctx.fillStyle = '#e0f2fe';
-          ctx.fillRect(x, Math.max(2, h - level - 3), barW, 2);
+          ctx.fillRect(x, y, barW, h);
         }
 
         if (winampState.isOpen) {
-          winampAnimId = requestAnimationFrame(drawFrame);
+          visualizerRafId = requestAnimationFrame(draw);
         }
       }
-      drawFrame();
-    }
-
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+      draw();
     }
 
     // =========================================================================
-    // 6. Real Qubic Mainnet RPC Sync (rpc.qubic.org)
+    // 5D. Wallpaper & Custom Background Manager
     // =========================================================================
-    async function syncQubicNetwork(manual = false) {
-      const rpcDot = document.getElementById('rpcDot');
-      const rpcLabel = document.getElementById('rpcLabel');
-      if (manual) {
-        setStatus('Syncing live Tick & Mainnet balance from rpc.qubic.org...');
-        playRetroSound('click');
+    const WALLPAPER_PRESETS = {
+      default: {
+        backgroundColor: '#d7dee6',
+        backgroundImage: 'radial-gradient(circle at 50% 35%, #eef2f7 0%, #cfd7e2 100%)'
+      },
+      'xp-bliss': {
+        backgroundColor: '#1d70b8',
+        backgroundImage: 'linear-gradient(180deg, #2488e8 0%, #7ec8ff 52%, #59b83b 54%, #358f22 100%)'
+      },
+      'qubic-dark': {
+        backgroundColor: '#071521',
+        backgroundImage: 'radial-gradient(circle at 50% 25%, #12334a 0%, #071521 75%)'
+      },
+      'royal-blue': {
+        backgroundColor: '#1e3a8a',
+        backgroundImage: 'linear-gradient(135deg, #2563eb 0%, #1e3a8a 60%, #0f172a 100%)'
+      },
+      sunset: {
+        backgroundColor: '#ea580c',
+        backgroundImage: 'linear-gradient(135deg, #fbbf24 0%, #f97316 50%, #be123c 100%)'
+      },
+      matrix: {
+        backgroundColor: '#051a0d',
+        backgroundImage: 'radial-gradient(circle at 50% 30%, #0f3d1e 0%, #051a0d 80%)'
       }
+    };
 
-      try {
-        const tickRes = await fetch(`${QUBIC_RPC_URL}/v1/tick-info`, { cache: 'no-store' });
-        if (!tickRes.ok) throw new Error('Tick endpoint unavailable');
-        const tickData = await tickRes.json();
-
-        if (tickData && tickData.tickInfo) {
-          state.tick = Number(tickData.tickInfo.tick) || state.tick;
-          state.epoch = Number(tickData.tickInfo.epoch) || state.epoch;
-          state.peers = 5;
-        }
-
-        const accounts = Array.isArray(state.accounts) ? state.accounts : [];
-        for (let i = 0; i < accounts.length; i++) {
-          const acc = accounts[i];
-          if (!isValidQubicId(acc.address)) continue;
-
-          try {
-            const balRes = await fetch(`${QUBIC_RPC_URL}/v1/balances/${acc.address}`, { cache: 'no-store' });
-            if (balRes.ok) {
-              const balData = await balRes.json();
-              if (balData && balData.balance && typeof balData.balance.balance !== 'undefined') {
-                acc.balance = Number(balData.balance.balance);
-              }
-            }
-          } catch (_) {}
-
-          try {
-            const txRes = await fetch(`${QUBIC_RPC_URL}/v2/identities/${acc.address}/transfers?pageSize=25`, {
-              cache: 'no-store'
-            });
-            if (txRes.ok) {
-              const txData = await txRes.json();
-              const rawList = [];
-
-              if (Array.isArray(txData?.transactions)) {
-                rawList.push(...txData.transactions);
-              } else if (Array.isArray(txData?.transfers)) {
-                rawList.push(...txData.transfers);
-              } else if (Array.isArray(txData?.data?.transactionsPerTick)) {
-                for (const tickGrp of txData.data.transactionsPerTick) {
-                  if (Array.isArray(tickGrp.transactions)) {
-                    for (const inner of tickGrp.transactions) {
-                      rawList.push({
-                        ...inner,
-                        tickNumber: inner.tickNumber || tickGrp.tickNumber,
-                        timestamp: inner.timestamp || tickGrp.timestamp
-                      });
-                    }
-                  }
-                }
-              }
-
-              const parsedList = rawList.map((item, tIdx) => {
-                const t = item.transaction || item;
-                const src = t.sourceId || '';
-                const dest = t.destId || '';
-                const amt = Number(t.amount || 0);
-                const tTick = Number(t.tickNumber || item.tickNumber || state.tick);
-                const isSent = src === acc.address;
-                const peerAddr = isSent ? dest : src;
-
-                let dateFormatted = `Tick #${formatNumber(tTick)}`;
-                const rawTs = t.timestamp || item.timestamp;
-                if (rawTs) {
-                  const tsNum = Number(rawTs);
-                  const dObj = !isNaN(tsNum)
-                    ? new Date(tsNum < 1e12 ? tsNum * 1000 : tsNum)
-                    : new Date(rawTs);
-                  if (!isNaN(dObj.getTime())) {
-                    dateFormatted = `${formatDateTime(dObj)} (#${formatNumber(tTick)})`;
-                  }
-                }
-
-                return {
-                  id: t.txId || `rpc_${tTick}_${tIdx}`,
-                  type: isSent ? 'sent' : 'received',
-                  status: 'confirmed',
-                  confirmations: Math.max(1, state.tick - tTick),
-                  tick: tTick,
-                  dateStr: dateFormatted,
-                  description: `${isSent ? 'To' : 'From'}: ${peerAddr ? peerAddr.slice(0, 12) + '...' + peerAddr.slice(-6) : 'Mainnet'}`,
-                  amount: amt
-                };
-              });
-
-              if (parsedList.length > 0) {
-                const pendingLocals = (acc.transactions || []).filter((lt) => lt.status === 'unconfirmed');
-                acc.transactions = [...pendingLocals, ...parsedList];
-              }
-            }
-          } catch (_) {}
-        }
-
-        const activeAcc = accounts[state.activeAccountIndex];
-        if (activeAcc) {
-          state.balance = activeAcc.balance;
-          state.transactions = activeAcc.transactions;
-        }
-
-        rpcDot.className = 'w-2 h-2 rounded-full bg-emerald-600 inline-block';
-        rpcLabel.textContent = 'Mainnet Online (rpc.qubic.org)';
-        await saveState();
-        renderAll();
-        if (manual) {
-          setStatus(`Synced Mainnet Tick #${formatNumber(state.tick)} (Epoch ${state.epoch}) — ${accounts.length} account(s) updated`);
-        }
-      } catch (err) {
-        rpcDot.className = 'w-2 h-2 rounded-full bg-amber-500 inline-block';
-        rpcLabel.textContent = 'RPC Offline / Local Cache';
-        renderAll();
-        if (manual) {
-          setStatus('RPC unreachable right now — showing cached Mainnet state');
-        }
-      }
-    }
-
-    function startAutoRefreshLoop() {
-      if (autoRefreshTimer) clearInterval(autoRefreshTimer);
-      autoRefreshTimer = setInterval(() => {
-        if (!state.autoRefresh) return;
-        syncQubicNetwork(false);
-        fetchQubicMarketData(false);
-      }, 15000);
-    }
-
-    // =========================================================================
-    // 7. Real Cryptographic Transaction Signing & Mainnet Broadcast
-    // =========================================================================
-    async function handleSendCoins(event) {
-      event.preventDefault();
-      const errBox = document.getElementById('sendErrorBox');
-      const progBox = document.getElementById('sendProgressBox');
-      const submitBtn = document.getElementById('sendSubmitBtn');
-      errBox.classList.add('hidden');
-      progBox.classList.add('hidden');
-
-      const recipient = document.getElementById('sendToInput').value.trim().toUpperCase();
-      const customNote = document.getElementById('sendLabelInput').value.trim();
-      const amount = Number(document.getElementById('sendAmountInput').value);
-
-      if (!isValidQubicId(recipient)) {
-        errBox.textContent = 'Invalid Qubic Address: must be exactly 60 uppercase letters (A-Z).';
-        errBox.classList.remove('hidden');
+    function applySavedWallpaper() {
+      if (document.body.classList.contains('modern-active')) return;
+      const wp = state.wallpaper;
+      if (!wp) {
+        const def = WALLPAPER_PRESETS.default;
+        document.body.style.backgroundColor = def.backgroundColor;
+        document.body.style.backgroundImage = def.backgroundImage;
         return;
       }
-      if (!Number.isInteger(amount) || amount <= 0) {
-        errBox.textContent = 'Amount must be a positive whole integer in QUBIC.';
-        errBox.classList.remove('hidden');
-        return;
-      }
-      if (!state.seed || !isValidQubicSeed(state.seed)) {
-        errBox.textContent =
-          'Watch-Only Mode: Please load or generate a 55-character Seed in "Seed / Keys" before signing Mainnet transactions.';
-        errBox.classList.remove('hidden');
-        return;
-      }
-      if (amount > state.balance) {
-        errBox.textContent = `Insufficient Mainnet balance (${formatNumber(state.balance)} QUBIC available).`;
-        errBox.classList.remove('hidden');
-        return;
-      }
-
-      try {
-        submitBtn.disabled = true;
-        progBox.textContent = '1/3 Deriving FourQ private key & fetching target Mainnet Tick...';
-        progBox.classList.remove('hidden');
-
-        if (!window.QubicLib || !window.QubicLib.QubicTransaction) {
-          await window.ensureQubicCryptoLibrary();
-        }
-        if (!window.QubicLib || !window.QubicLib.QubicTransaction) {
-          throw new Error(window.__qubicCryptoError || 'ไลบรารี FourQ ยังโหลดไม่สำเร็จ กรุณารอสักครู่แล้วกดส่งอีกครั้ง');
-        }
-
-        const tickRes = await fetch(`${QUBIC_RPC_URL}/v1/tick-info`, { cache: 'no-store' });
-        const tickJson = await tickRes.json();
-        const currentTick = Number(tickJson?.tickInfo?.tick || state.tick);
-        const targetTick = currentTick + 10;
-
-        progBox.textContent = `2/3 Signing transaction with KangarooTwelve for Target Tick #${formatNumber(targetTick)}...`;
-
-        const { QubicTransaction, PublicKey, Long } = window.QubicLib;
-        const tx = new QubicTransaction()
-          .setSourcePublicKey(new PublicKey(state.address))
-          .setDestinationPublicKey(new PublicKey(recipient))
-          .setAmount(new Long(BigInt(amount)))
-          .setTick(targetTick);
-
-        await tx.build(state.seed);
-        const encodedTxBase64 = tx.encodeTransactionToBase64(tx.getPackageData());
-
-        progBox.textContent = '3/3 Broadcasting signed binary packet to rpc.qubic.org/v1/broadcast-transaction...';
-
-        const broadcastRes = await fetch(`${QUBIC_RPC_URL}/v1/broadcast-transaction`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ encodedTransaction: encodedTxBase64 })
-        });
-
-        const broadcastData = await broadcastRes.json();
-        if (!broadcastRes.ok) {
-          throw new Error(broadcastData?.message || `Mainnet RPC rejected broadcast (HTTP ${broadcastRes.status})`);
-        }
-
-        const txId = broadcastData?.transactionId || 'tx_' + Date.now();
-        const desc = customNote
-          ? `To: ${customNote}`
-          : `To: ${recipient.slice(0, 12)}...${recipient.slice(-6)}`;
-
-        const newTx = {
-          id: txId,
-          type: 'sent',
-          status: 'unconfirmed',
-          confirmations: 0,
-          tick: targetTick,
-          dateStr: formatDateTime(new Date()),
-          description: desc,
-          amount: amount
-        };
-
-        state.balance = Math.max(0, state.balance - amount);
-        state.transactions.unshift(newTx);
-        state.selectedTxId = newTx.id;
-        await saveState();
-
-        closeModal('sendModal');
-        renderAll();
-        playRetroSound('send');
-        setStatus(`Broadcasted ${formatNumber(amount)} QUBIC to Mainnet! Target Tick #${formatNumber(targetTick)} (TxID: ${txId.slice(0, 14)}...)`);
-
-        setTimeout(() => syncQubicNetwork(false), 12000);
-      } catch (err) {
-        errBox.textContent = `Broadcast Error: ${err.message || err}`;
-        errBox.classList.remove('hidden');
-        progBox.classList.add('hidden');
-      } finally {
-        submitBtn.disabled = false;
+      if (wp.type === 'preset' && WALLPAPER_PRESETS[wp.value]) {
+        const p = WALLPAPER_PRESETS[wp.value];
+        document.body.style.backgroundColor = p.backgroundColor;
+        document.body.style.backgroundImage = p.backgroundImage;
+      } else if (wp.type === 'color') {
+        document.body.style.backgroundColor = wp.value;
+        document.body.style.backgroundImage = 'none';
+      } else if (wp.type === 'image') {
+        document.body.style.backgroundColor = '#0b1622';
+        document.body.style.backgroundImage = `url("${wp.value}")`;
+        document.body.style.backgroundSize = 'cover';
+        document.body.style.backgroundPosition = 'center';
+        document.body.style.backgroundAttachment = 'fixed';
       }
     }
-
-    // =========================================================================
-    // 8. Real Seed Generator & Importer + Multi-Account Cards
-    // =========================================================================
-    async function generateNewQubicSeed() {
-      const btn = document.getElementById('genSeedBtn');
-      const errBox = document.getElementById('genErrorBox');
-      errBox.classList.add('hidden');
-
-      btn.disabled = true;
-      btn.textContent = 'Generating...';
-      try {
-        const newSeed = createRandom55CharSeed();
-        const kp = await deriveQubicKeypair(newSeed);
-        document.getElementById('generatedSeedOutput').value = kp.seed;
-        document.getElementById('generatedIdOutput').value = kp.publicId;
-        playRetroSound('click');
-      } catch (err) {
-        errBox.textContent = 'Error: ' + (err.message || err);
-        errBox.classList.remove('hidden');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = '🎲 Generate New Seed';
-      }
-    }
-
-    async function applyGeneratedSeed() {
-      const seed = document.getElementById('generatedSeedOutput').value.trim();
-      const pubId = document.getElementById('generatedIdOutput').value.trim();
-      if (!isValidQubicSeed(seed) || !isValidQubicId(pubId)) return;
-
-      syncActiveAccountFromTopState();
-      const existingIdx = state.accounts.findIndex((a) => a.address === pubId);
-      if (existingIdx >= 0) {
-        state.accounts[existingIdx].seed = seed;
-        await switchActiveAccount(existingIdx);
-      } else {
-        const nextNum = state.accounts.length + 1;
-        const newAcc = {
-          id: 'acc_' + Date.now(),
-          label: `Account ${nextNum}`,
-          address: pubId,
-          seed: seed,
-          balance: 0,
-          transactions: []
-        };
-        state.accounts.push(newAcc);
-        await switchActiveAccount(state.accounts.length - 1);
-      }
-
-      closeModal('identityModal');
-      playRetroSound('coin');
-      setStatus(`Added & Activated ${state.accountLabel} (${pubId.slice(0, 14)}...)`);
-      syncQubicNetwork(false);
-    }
-
-    async function handleImportIdentity(event) {
-      event.preventDefault();
-      const errBox = document.getElementById('importErrorBox');
-      errBox.classList.add('hidden');
-      const val = document.getElementById('importIdentityInput').value.trim();
-      const customLabel = document.getElementById('importAccountLabelInput')?.value.trim();
-
-      if (isValidQubicSeed(val)) {
-        try {
-          const kp = await deriveQubicKeypair(val);
-          syncActiveAccountFromTopState();
-          const existingIdx = state.accounts.findIndex((a) => a.address === kp.publicId);
-          if (existingIdx >= 0) {
-            state.accounts[existingIdx].seed = kp.seed;
-            if (customLabel) state.accounts[existingIdx].label = customLabel;
-            await switchActiveAccount(existingIdx);
-          } else {
-            const nextNum = state.accounts.length + 1;
-            state.accounts.push({
-              id: 'acc_' + Date.now(),
-              label: customLabel || `Account ${nextNum}`,
-              address: kp.publicId,
-              seed: kp.seed,
-              balance: 0,
-              transactions: []
-            });
-            await switchActiveAccount(state.accounts.length - 1);
-          }
-          closeModal('identityModal');
-          playRetroSound('coin');
-          setStatus(`Loaded 55-char Seed into ${state.accountLabel} (${kp.publicId.slice(0, 14)}...)`);
-          syncQubicNetwork(true);
-        } catch (err) {
-          errBox.textContent = 'Seed derivation failed: ' + (err.message || err);
-          errBox.classList.remove('hidden');
-        }
-        return;
-      }
-
-      const upper = val.toUpperCase();
-      if (isValidQubicId(upper)) {
-        syncActiveAccountFromTopState();
-        const existingIdx = state.accounts.findIndex((a) => a.address === upper);
-        if (existingIdx >= 0) {
-          if (customLabel) state.accounts[existingIdx].label = customLabel;
-          await switchActiveAccount(existingIdx);
-        } else {
-          const nextNum = state.accounts.length + 1;
-          state.accounts.push({
-            id: 'acc_' + Date.now(),
-            label: customLabel || `Watch Account ${nextNum}`,
-            address: upper,
-            seed: '',
-            balance: 0,
-            transactions: []
-          });
-          await switchActiveAccount(state.accounts.length - 1);
-        }
-        closeModal('identityModal');
-        playRetroSound('click');
-        setStatus(`Added Watch-Only Public Identity: ${state.accountLabel}`);
-        syncQubicNetwork(true);
-        return;
-      }
-
-      errBox.textContent =
-        'Invalid input: Enter a 55-character lowercase Seed (a-z) OR a 60-character uppercase Qubic ID (A-Z).';
-      errBox.classList.remove('hidden');
-    }
-
-    // =========================================================================
-    // 9. Receive QR Code Renderer
-    // =========================================================================
-    function openQrModal() {
-      closeAllMenus();
-      document.getElementById('qrAddressText').value = state.address;
-      renderQrCodeCanvas(state.address);
-      document.getElementById('qrModal').classList.remove('hidden');
-      playRetroSound('click');
-    }
-
-    function renderQrCodeCanvas(text) {
-      const canvas = document.getElementById('qubicQrCanvas');
-      const ctx = canvas.getContext('2d');
-      const size = canvas.width;
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, size, size);
-
-      if (typeof window.qrcode === 'function') {
-        const qr = window.qrcode(0, 'M');
-        qr.addData(text);
-        qr.make();
-
-        const moduleCount = qr.getModuleCount();
-        const quietZone = 4;
-        const totalModules = moduleCount + quietZone * 2;
-        const cellSize = Math.floor(size / totalModules);
-        const offset = Math.floor((size - cellSize * moduleCount) / 2);
-
-        ctx.fillStyle = '#071521';
-        for (let r = 0; r < moduleCount; r++) {
-          for (let c = 0; c < moduleCount; c++) {
-            if (qr.isDark(r, c)) {
-              ctx.fillRect(offset + c * cellSize, offset + r * cellSize, cellSize, cellSize);
-            }
-          }
-        }
-      } else {
-        ctx.fillStyle = '#071521';
-        ctx.font = 'bold 12px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText('QR Generator Loading...', size / 2, size / 2);
-      }
-
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(size / 2 - 18, size / 2 - 18, 36, 36);
-      ctx.fillStyle = '#091622';
-      ctx.beginPath();
-      ctx.arc(size / 2, size / 2, 15, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#5bd4f8';
-      ctx.fillRect(size / 2 - 6, size / 2 - 7, 4, 11);
-      ctx.fillRect(size / 2 + 2, size / 2 - 7, 4, 15);
-    }
-
-    // =========================================================================
-    // 10. UI Interactions, Menus, Clipboard, Backup, Wallpaper & Clock
-    // =========================================================================
-    const WALLPAPER_STORAGE_KEY = 'qubic_xp_wallpaper_v1';
 
     function openWallpaperModal() {
       closeAllMenus();
@@ -4909,103 +4713,190 @@
       playRetroSound('click');
     }
 
-    function applyWallpaperStyle(cfg) {
-      const body = document.body;
-      if (state.uiVersion === 'modern') return;
-      if (!cfg || cfg.type === 'default') {
-        body.style.backgroundColor = '#d7dee6';
-        body.style.backgroundImage = 'radial-gradient(circle at 50% 35%, #eef2f7 0%, #cfd7e2 100%)';
-        return;
-      }
-      if (cfg.type === 'preset') {
-        if (cfg.value === 'xp-bliss') {
-          body.style.backgroundColor = '#3a6ea5';
-          body.style.backgroundImage = 'linear-gradient(180deg, #2472d8 0%, #7ec4ff 52%, #59a82b 54%, #357a14 100%)';
-        } else if (cfg.value === 'qubic-dark') {
-          body.style.backgroundColor = '#071521';
-          body.style.backgroundImage = 'radial-gradient(circle at 50% 35%, #112a3d 0%, #050d14 100%)';
-        } else if (cfg.value === 'royal-blue') {
-          body.style.backgroundColor = '#1e3a8a';
-          body.style.backgroundImage = 'radial-gradient(circle at 50% 30%, #2563eb 0%, #172554 100%)';
-        } else if (cfg.value === 'sunset') {
-          body.style.backgroundColor = '#9a3412';
-          body.style.backgroundImage = 'linear-gradient(135deg, #fb923c 0%, #e11d48 55%, #3b0764 100%)';
-        } else if (cfg.value === 'matrix') {
-          body.style.backgroundColor = '#041209';
-          body.style.backgroundImage = 'radial-gradient(circle at 50% 35%, #0b3319 0%, #020804 100%)';
-        }
-        return;
-      }
-      if (cfg.type === 'color') {
-        body.style.backgroundColor = cfg.value;
-        body.style.backgroundImage = 'none';
-        return;
-      }
-      if (cfg.type === 'image') {
-        body.style.backgroundColor = '#0f172a';
-        body.style.backgroundImage = `url("${cfg.value}")`;
-        body.style.backgroundSize = 'cover';
-        body.style.backgroundPosition = 'center';
-      }
-    }
-
-    function saveAndApplyWallpaper(cfg) {
-      try {
-        localStorage.setItem(WALLPAPER_STORAGE_KEY, JSON.stringify(cfg));
-      } catch (e) {
-        alert('ไฟล์รูปภาพมีขนาดใหญ่เกินพื้นที่จัดเก็บเบราว์เซอร์ (แนะนำรูปขนาดไม่เกิน 2MB)');
-        return;
-      }
-      applyWallpaperStyle(cfg);
+    async function applyWallpaperPreset(presetKey) {
+      state.wallpaper = { type: 'preset', value: presetKey };
+      applySavedWallpaper();
+      await saveState();
       playRetroSound('click');
-      setStatus('เปลี่ยนพื้นหลังหน้าจอ Desktop เรียบร้อยแล้ว');
+      setStatus(`เปลี่ยนพื้นหลังเป็นธีม ${presetKey} เรียบร้อยแล้ว`);
     }
 
-    function applySavedWallpaper() {
-      try {
-        const raw = localStorage.getItem(WALLPAPER_STORAGE_KEY);
-        if (raw) {
-          applyWallpaperStyle(JSON.parse(raw));
-          return;
-        }
-      } catch (_) {}
-      applyWallpaperStyle({ type: 'default' });
-    }
-
-    function applyWallpaperPreset(presetName) {
-      saveAndApplyWallpaper({ type: 'preset', value: presetName });
-    }
-
-    function applyCustomSolidColor(hexColor) {
-      saveAndApplyWallpaper({ type: 'color', value: hexColor });
+    async function applyCustomSolidColor(hexColor) {
+      state.wallpaper = { type: 'color', value: hexColor };
+      applySavedWallpaper();
+      await saveState();
+      playRetroSound('click');
+      setStatus(`เปลี่ยนสีพื้นหลังเป็น ${hexColor} เรียบร้อยแล้ว`);
     }
 
     function handleWallpaperFileSelected(event) {
-      const file = event.target.files && event.target.files[0];
+      const file = event.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => {
-        saveAndApplyWallpaper({ type: 'image', value: reader.result });
+      reader.onload = async (e) => {
+        const dataUrl = e.target?.result;
+        if (typeof dataUrl === 'string') {
+          state.wallpaper = { type: 'image', value: dataUrl };
+          applySavedWallpaper();
+          await saveState();
+          playRetroSound('coin');
+          setStatus(`ตั้งรูปภาพ "${file.name}" เป็นพื้นหลังเรียบร้อยแล้ว`);
+        }
       };
       reader.readAsDataURL(file);
       event.target.value = '';
     }
 
-    function applyWallpaperImageUrl() {
-      const urlVal = document.getElementById('wallpaperUrlInput').value.trim();
-      if (!urlVal) return;
-      saveAndApplyWallpaper({ type: 'image', value: urlVal });
+    async function applyWallpaperImageUrl() {
+      const url = document.getElementById('wallpaperUrlInput').value.trim();
+      if (!url) return;
+      state.wallpaper = { type: 'image', value: url };
+      applySavedWallpaper();
+      await saveState();
+      playRetroSound('coin');
+      setStatus('ตั้งรูปภาพจากลิงก์เป็นพื้นหลังเรียบร้อยแล้ว');
+    }
+
+    // =========================================================================
+    // 6. Live Qubic Mainnet RPC Integration (Balance, Tick & Broadcast)
+    // =========================================================================
+    async function syncQubicNetwork(showFeedback = false) {
+      if (showFeedback) {
+        playRetroSound('click');
+        setStatus('Syncing with Qubic Mainnet RPC...');
+      }
+
+      let tickSynced = false;
+      try {
+        const tickRes = await fetch(`${QUBIC_RPC_URL}/v1/tick-info`, { cache: 'no-store' });
+        if (tickRes.ok) {
+          const tickData = await tickRes.json();
+          const info = tickData.tickInfo || tickData;
+          if (info && info.tick) {
+            state.tick = Number(info.tick);
+            if (info.epoch !== undefined) state.epoch = Number(info.epoch);
+            tickSynced = true;
+          }
+        }
+      } catch (_) {}
+
+      let balanceSynced = false;
+      try {
+        const balRes = await fetch(`${QUBIC_RPC_URL}/v1/balances/${encodeURIComponent(state.address)}`, {
+          cache: 'no-store'
+        });
+        if (balRes.ok) {
+          const balData = await balRes.json();
+          const balObj = balData.balance || balData;
+          if (balObj && balObj.balance !== undefined) {
+            const liveBal = Number(balObj.balance);
+            const activeAcc = Array.isArray(state.accounts) ? state.accounts[state.activeAccountIndex] : null;
+            const localTxs = activeAcc && Array.isArray(activeAcc.transactions) ? activeAcc.transactions : state.transactions;
+            const pendingOutgoing = localTxs
+              .filter((t) => t.type === 'sent' && t.status !== 'confirmed' && state.tick - (t.tick || state.tick) < 60)
+              .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+            state.balance = Math.max(0, liveBal - pendingOutgoing);
+            balanceSynced = true;
+          }
+        }
+      } catch (_) {}
+
+      const dot = document.getElementById('rpcDot');
+      const label = document.getElementById('rpcLabel');
+      if (tickSynced || balanceSynced) {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500 inline-block';
+        if (label) label.textContent = 'Qubic Mainnet Live';
+        if (showFeedback) {
+          setStatus(`Synced Mainnet — Tick ${formatNumber(state.tick)} (Epoch ${state.epoch})`);
+        }
+      } else {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-500 inline-block';
+        if (label) label.textContent = 'RPC Rate-Limited / Offline';
+        if (showFeedback) {
+          setStatus('RPC endpoint busy or offline; showing last synced Mainnet state.');
+        }
+      }
+
+      await saveState();
+      renderAll();
+    }
+
+    async function broadcastSignedQubicTransfer(seed, destinationId, amountQubic) {
+      await window.__qubicLoadPromise;
+      if (!window.QubicLib || !window.QubicLib.QubicTransaction || !window.QubicLib.QubicHelper) {
+        throw new Error('ไม่พบไลบรารี @qubic-lib/qubic-ts-library (FourQ) กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต');
+      }
+
+      const { QubicHelper, QubicTransaction, PublicKey, Long } = window.QubicLib;
+      const helper = new QubicHelper();
+      const idPkg = await helper.createIdPackage(seed);
+
+      const tickRes = await fetch(`${QUBIC_RPC_URL}/v1/tick-info`, { cache: 'no-store' });
+      if (!tickRes.ok) throw new Error('ไม่สามารถดึง Latest Tick จาก Qubic Mainnet ได้');
+      const tickJson = await tickRes.json();
+      const tickInfo = tickJson.tickInfo || tickJson;
+      const latestTick = Number(tickInfo.tick);
+      if (!latestTick) throw new Error('ข้อมูล Tick จาก Mainnet ไม่ถูกต้อง');
+
+      const targetTick = latestTick + 15;
+
+      const tx = new QubicTransaction()
+        .setSourcePublicKey(new PublicKey(idPkg.publicKey))
+        .setDestinationPublicKey(new PublicKey(destinationId))
+        .setAmount(new Long(Math.floor(Number(amountQubic))))
+        .setTick(targetTick);
+
+      await tx.build(idPkg.privateKey);
+      const encoded = tx.encodeTransaction();
+      const base64Tx = window.btoa(String.fromCharCode.apply(null, encoded));
+
+      const broadcastRes = await fetch(`${QUBIC_RPC_URL}/v1/broadcast-transaction`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ encodedTransaction: base64Tx })
+      });
+
+      const broadcastJson = await broadcastRes.json().catch(() => ({}));
+      if (!broadcastRes.ok) {
+        throw new Error(broadcastJson.message || broadcastJson.error || `Broadcast ล้มเหลว (HTTP ${broadcastRes.status})`);
+      }
+
+      return {
+        txId: broadcastJson.transactionId || broadcastJson.txId || `qubic_tx_${targetTick}`,
+        targetTick,
+        latestTick
+      };
+    }
+
+    // =========================================================================
+    // 7. User Interactions (Send, Address Book, Real Seed Generation, Import)
+    // =========================================================================
+    function setStatus(msg) {
+      const el = document.getElementById('statusMessage');
+      if (el) el.textContent = msg;
+    }
+
+    function selectTxRow(id) {
+      playRetroSound('click');
+      state.selectedTxId = state.selectedTxId === id ? null : id;
+      renderAll();
+    }
+
+    function setTxFilter(filterName) {
+      playRetroSound('click');
+      state.filter = filterName;
+      renderAll();
     }
 
     function toggleMenu(event, menuId) {
       event.stopPropagation();
+      playRetroSound('click');
       const target = document.getElementById(menuId);
-      const isHidden = target.classList.contains('hidden');
+      const isCurrentlyOpen = !target.classList.contains('hidden');
       closeAllMenus();
-      if (isHidden) {
+      if (!isCurrentlyOpen) {
         target.classList.remove('hidden');
         target.parentElement.classList.add('open');
-        playRetroSound('click');
       }
     }
 
@@ -5013,6 +4904,7 @@
       document.querySelectorAll('.xp-dropdown').forEach((el) => el.classList.add('hidden'));
       document.querySelectorAll('.xp-menu-item').forEach((el) => el.classList.remove('open'));
       closeXpAccountDropdown();
+      closeQuickRecipientMenu();
       closeModernAppearancePanel();
     }
 
@@ -5020,9 +4912,10 @@
       if (event) event.stopPropagation();
       const menu = document.getElementById('xpAccountDropdownMenu');
       if (!menu) return;
-      const isHidden = menu.classList.contains('hidden');
+      const wasHidden = menu.classList.contains('hidden');
       closeAllMenus();
-      if (isHidden) {
+      if (wasHidden) {
+        renderAll();
         menu.classList.remove('hidden');
         playRetroSound('click');
       }
@@ -5033,144 +4926,15 @@
       if (menu) menu.classList.add('hidden');
     }
 
-    document.addEventListener('click', closeAllMenus);
-
-    async function setTxFilter(filterName) {
-      state.filter = filterName;
-      await saveState();
-      renderAll();
-      playRetroSound('click');
-      const labelMap = {
-        all: 'All Transactions (ทั้งหมด)',
-        sent: 'Sent Transactions (รายการโอนออก)',
-        received: 'Received Transactions (รายการรับเข้า)'
-      };
-      setStatus(`Showing: ${labelMap[filterName] || filterName}`);
-    }
-
-    function selectTxRow(txId) {
-      state.selectedTxId = txId;
-      renderAll();
-    }
-
-    function setStatus(msg) {
-      const el = document.getElementById('statusMessage');
-      if (el) el.textContent = msg;
-    }
-
-    async function copyQubicAddress() {
-      const btn = document.getElementById('copyAddrBtn');
-      try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(state.address);
-        } else {
-          const inp = document.getElementById('qubicAddressInput');
-          inp.select();
-          document.execCommand('copy');
-        }
-        playRetroSound('click');
-        const originalText = btn.textContent;
-        btn.textContent = 'Copied!';
-        setStatus('Qubic Address copied to clipboard');
-        setTimeout(() => {
-          btn.textContent = originalText;
-        }, 1600);
-      } catch (_) {
-        setStatus('Select the address field and press Ctrl+C to copy');
-      }
-    }
-
-    async function copyActiveSeed() {
-      if (!state.seed) {
-        setStatus('No active 55-char Seed stored in Watch-Only mode');
-        return;
-      }
-      try {
-        await navigator.clipboard.writeText(state.seed);
-        playRetroSound('click');
-        setStatus('55-char Qubic Seed copied to clipboard — keep it offline & safe!');
-      } catch (_) {}
-    }
-
-    function openSendModal() {
-      closeAllMenus();
-      document.getElementById('sendErrorBox').classList.add('hidden');
-      document.getElementById('sendProgressBox').classList.add('hidden');
-      document.getElementById('sendToInput').value = '';
-      document.getElementById('sendLabelInput').value = '';
-      document.getElementById('sendAmountInput').value = '';
-      document.getElementById('modalAvailableBalance').textContent = formatNumber(state.balance);
-      const signEl = document.getElementById('modalSigningStatus');
-      if (state.seed && isValidQubicSeed(state.seed)) {
-        signEl.textContent = 'Active 55-char Seed Ready (FourQ Signed)';
-        signEl.className = 'font-semibold text-emerald-700';
-      } else {
-        signEl.textContent = 'Watch-Only ID (Load Seed first to send)';
-        signEl.className = 'font-semibold text-amber-700';
-      }
-      document.getElementById('sendModal').classList.remove('hidden');
-      playRetroSound('click');
-    }
-
-    function openAddressBookModal() {
-      closeAllMenus();
-      renderAddressBook();
-      document.getElementById('addressBookModal').classList.remove('hidden');
-      playRetroSound('click');
-    }
-
-    function renderAddressBook() {
-      const container = document.getElementById('addressBookRows');
-      const accounts = Array.isArray(state.accounts) ? state.accounts : [];
-      const myAccountRows = accounts
-        .map(
-          (acc, idx) => `
-          <div class="grid grid-cols-12 items-center text-[11px] px-2 py-1.5 bg-[#f0f7ff] hover:bg-[#e1effe]">
-            <div class="col-span-4 font-bold text-[#003399] truncate pr-1">👛 ${escapeHtml(acc.label)} ${idx === state.activeAccountIndex ? '(Active)' : ''}</div>
-            <div class="col-span-6 font-mono text-[10px] truncate text-gray-800">${acc.address}</div>
-            <div class="col-span-2 text-center">
-              <button type="button" class="xp-btn py-0 px-2 text-[10px] font-bold text-emerald-800" onclick="selectRecipientFromBook('${acc.address}', '${escapeHtml(acc.label)}')">
-                Pay
-              </button>
-            </div>
-          </div>
-        `
-        )
-        .join('');
-
-      const contactRows = state.addressBook
-        .map(
-          (item, idx) => `
-          <div class="grid grid-cols-12 items-center text-[11px] px-2 py-1.5 hover:bg-[#eef4fc]">
-            <div class="col-span-4 font-semibold truncate pr-1">${escapeHtml(item.label)}</div>
-            <div class="col-span-6 font-mono text-[10px] truncate text-gray-700">${item.address}</div>
-            <div class="col-span-2 text-center flex items-center justify-center gap-1">
-              <button type="button" class="xp-btn py-0 px-1.5 text-[10px]" onclick="selectRecipientFromBook('${item.address}', '${escapeHtml(item.label)}')">
-                Pay
-              </button>
-              <button type="button" class="xp-btn py-0 px-1 text-[10px] text-red-700" onclick="deleteAddressBookItem(${idx})" title="ลบรายชื่อ">
-                ×
-              </button>
-            </div>
-          </div>
-        `
-        )
-        .join('');
-
-      container.innerHTML = myAccountRows + contactRows;
-    }
-
     function toggleQuickRecipientMenu(event) {
       if (event) event.stopPropagation();
       const dd = document.getElementById('quickRecipientDropdown');
       if (!dd) return;
-      const isHidden = dd.classList.contains('hidden');
-      if (isHidden) {
+      const wasHidden = dd.classList.contains('hidden');
+      dd.classList.toggle('hidden');
+      if (wasHidden) {
         renderQuickRecipientList();
-        dd.classList.remove('hidden');
         playRetroSound('click');
-      } else {
-        dd.classList.add('hidden');
       }
     }
 
@@ -5180,63 +4944,228 @@
     }
 
     function renderQuickRecipientList() {
-      const list = document.getElementById('quickRecipientList');
-      if (!list) return;
-      const accounts = Array.isArray(state.accounts) ? state.accounts : [];
-      const accItems = accounts
+      const listEl = document.getElementById('quickRecipientList');
+      if (!listEl) return;
+      const items = [];
+      (state.accounts || []).forEach((acc, i) => {
+        if (acc.address && acc.address !== state.address) {
+          items.push({
+            group: 'กระเป๋าของฉัน (My Account)',
+            label: `${acc.label} (#${i + 1})`,
+            address: acc.address
+          });
+        }
+      });
+      (state.addressBook || []).forEach((c) => {
+        items.push({
+          group: 'สมุดที่อยู่ (Address Book)',
+          label: c.label,
+          address: c.address
+        });
+      });
+
+      if (items.length === 0) {
+        listEl.innerHTML = `<div class="p-3 text-[11px] text-gray-500 text-center">ยังไม่มีกระเป๋าอื่นหรือรายชื่อใน Address Book</div>`;
+        return;
+      }
+
+      listEl.innerHTML = items
         .map(
-          (acc, idx) => `
+          (it) => `
           <div
-            onclick="pickQuickRecipient('${acc.address}', '${escapeHtml(acc.label)}')"
-            class="px-2.5 py-1.5 text-[11px] hover:bg-[#eef4fc] cursor-pointer flex items-center justify-between gap-2 bg-[#f5faff]"
+            onclick="selectQuickRecipient('${it.address}', '${escapeHtml(it.label)}')"
+            class="px-2.5 py-1.5 hover:bg-[#eef4fc] cursor-pointer text-[11px]"
           >
-            <div class="truncate">
-              <div class="font-bold text-[#003399]">👛 ${escapeHtml(acc.label)} ${idx === state.activeAccountIndex ? '(บัญชีปัจจุบัน)' : ''}</div>
-              <div class="font-mono text-[10px] text-gray-600">${acc.address.slice(0, 14)}...${acc.address.slice(-6)}</div>
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-bold text-gray-900 truncate">${escapeHtml(it.label)}</span>
+              <span class="text-[9.5px] px-1.5 py-0.2 rounded bg-sky-100 text-sky-800 shrink-0">${escapeHtml(it.group)}</span>
             </div>
-            <span class="font-mono text-[10px] text-emerald-700 shrink-0">${formatNumber(acc.balance || 0)} QUBIC</span>
+            <div class="font-mono text-[10px] text-gray-500 truncate mt-0.5">${it.address}</div>
           </div>
         `
         )
         .join('');
-
-      const bookItems = state.addressBook
-        .map(
-          (item) => `
-          <div
-            onclick="pickQuickRecipient('${item.address}', '${escapeHtml(item.label)}')"
-            class="px-2.5 py-1.5 text-[11px] hover:bg-[#eef4fc] cursor-pointer"
-          >
-            <div class="font-semibold text-gray-900">📒 ${escapeHtml(item.label)}</div>
-            <div class="font-mono text-[10px] text-gray-500">${item.address.slice(0, 14)}...${item.address.slice(-6)}</div>
-          </div>
-        `
-        )
-        .join('');
-
-      list.innerHTML =
-        accItems +
-        bookItems +
-        `<div class="p-1.5 bg-[#ece9d8] text-center">
-          <button type="button" onclick="closeQuickRecipientMenu(); openAddressBookModal();" class="xp-btn py-0.5 px-2 text-[10.5px] w-full">
-            + จัดการสมุดรายชื่อทั้งหมด (Address Book)
-          </button>
-        </div>`;
     }
 
-    function pickQuickRecipient(address, label) {
+    function selectQuickRecipient(address, label) {
       document.getElementById('sendToInput').value = address;
-      document.getElementById('sendLabelInput').value = label;
+      const noteEl = document.getElementById('sendLabelInput');
+      if (noteEl && !noteEl.value.trim()) {
+        noteEl.value = `To: ${label}`;
+      }
       closeQuickRecipientMenu();
       playRetroSound('click');
     }
 
+    async function copyQubicAddress() {
+      playRetroSound('click');
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(state.address);
+        }
+      } catch (_) {}
+      const btn = document.getElementById('copyAddrBtn');
+      const oldText = btn.textContent;
+      btn.textContent = 'Copied!';
+      setStatus(`Copied Qubic Identity to clipboard: ${state.address}`);
+      setTimeout(() => {
+        btn.textContent = oldText;
+      }, 1400);
+    }
+
+    async function copyActiveSeed() {
+      playRetroSound('click');
+      if (!state.seed) {
+        alert('กระเป๋านี้อยู่ในโหมด Watch-Only (ไม่มี 55-char Seed)');
+        return;
+      }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(state.seed);
+        }
+      } catch (_) {}
+      setStatus('Copied active 55-char Qubic Seed to clipboard. Keep it secret!');
+    }
+
+    function openSendModal() {
+      closeAllMenus();
+      playRetroSound('click');
+      document.getElementById('sendErrorBox').classList.add('hidden');
+      document.getElementById('sendProgressBox').classList.add('hidden');
+      document.getElementById('sendToInput').value = '';
+      document.getElementById('sendLabelInput').value = '';
+      document.getElementById('sendAmountInput').value = '';
+      document.getElementById('modalAvailableBalance').textContent = formatNumber(state.balance);
+
+      const signStatus = document.getElementById('modalSigningStatus');
+      const submitBtn = document.getElementById('sendSubmitBtn');
+      if (state.seed && isValidQubicSeed(state.seed)) {
+        signStatus.textContent = 'Active 55-char Seed Ready (Mainnet Broadcast)';
+        signStatus.className = 'font-semibold text-emerald-700';
+        submitBtn.disabled = false;
+      } else {
+        signStatus.textContent = 'Watch-Only ID (Import 55-char Seed to Send)';
+        signStatus.className = 'font-semibold text-amber-700';
+        submitBtn.disabled = true;
+      }
+
+      document.getElementById('sendModal').classList.remove('hidden');
+      document.getElementById('sendToInput').focus();
+    }
+
+    async function handleSendCoins(event) {
+      event.preventDefault();
+      const errBox = document.getElementById('sendErrorBox');
+      const progBox = document.getElementById('sendProgressBox');
+      errBox.classList.add('hidden');
+      progBox.classList.add('hidden');
+
+      if (!state.seed || !isValidQubicSeed(state.seed)) {
+        errBox.textContent = 'กระเป๋านี้ไม่มี 55-char Seed กรุณาสร้าง Seed ใหม่หรือ Import Seed ก่อนส่งเหรียญ';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      const toAddr = document.getElementById('sendToInput').value.trim().toUpperCase();
+      const customLabel = document.getElementById('sendLabelInput').value.trim();
+      const amount = Number(document.getElementById('sendAmountInput').value);
+
+      if (!isValidQubicId(toAddr)) {
+        errBox.textContent = 'Qubic Identity ต้องเป็นตัวพิมพ์ใหญ่ A-Z จำนวน 60 ตัวอักษรเท่านั้น';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      if (toAddr === state.address) {
+        errBox.textContent = 'ไม่สามารถส่งเหรียญไปยัง Address ต้นทางเดียวกันได้';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      if (!Number.isFinite(amount) || amount <= 0 || !Number.isInteger(amount)) {
+        errBox.textContent = 'กรุณาระบุจำนวนเหรียญ QUBIC เป็นจำนวนเต็มที่มากกว่า 0';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      if (amount > state.balance) {
+        errBox.textContent = `ยอดคงเหลือไม่เพียงพอ (มีอยู่ ${formatNumber(state.balance)} QUBIC)`;
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      const submitBtn = document.getElementById('sendSubmitBtn');
+      submitBtn.disabled = true;
+      progBox.textContent = 'กำลังเซ็นธุรกรรมด้วย FourQ และส่งขึ้น Qubic Mainnet...';
+      progBox.classList.remove('hidden');
+
+      try {
+        const result = await broadcastSignedQubicTransfer(state.seed, toAddr, amount);
+        playRetroSound('send');
+
+        const txRecord = {
+          id: result.txId || 'tx_' + Date.now(),
+          status: 'pending',
+          confirmations: 0,
+          tick: result.targetTick,
+          dateStr: formatDateTime(new Date()),
+          description: customLabel || `To: ${toAddr.slice(0, 12)}...${toAddr.slice(-8)}`,
+          amount,
+          type: 'sent'
+        };
+
+        state.transactions.unshift(txRecord);
+        state.balance = Math.max(0, state.balance - amount);
+        state.selectedTxId = txRecord.id;
+        await saveState();
+        renderAll();
+        closeModal('sendModal');
+        setStatus(`Broadcasted ${formatNumber(amount)} QUBIC to Mainnet (Target Tick #${result.targetTick})`);
+
+        setTimeout(() => {
+          syncQubicNetwork(false);
+        }, 12000);
+      } catch (err) {
+        errBox.textContent = err && err.message ? err.message : 'ส่งธุรกรรมไม่สำเร็จ';
+        errBox.classList.remove('hidden');
+        submitBtn.disabled = false;
+        progBox.classList.add('hidden');
+      }
+    }
+
+    function openAddressBookModal() {
+      closeAllMenus();
+      playRetroSound('click');
+      renderAddressBook();
+      document.getElementById('addressBookModal').classList.remove('hidden');
+    }
+
+    function renderAddressBook() {
+      const container = document.getElementById('addressBookRows');
+      if (!state.addressBook.length) {
+        container.innerHTML = `<div class="p-4 text-center text-gray-500 text-[11px]">No saved Qubic addresses.</div>`;
+        return;
+      }
+      container.innerHTML = state.addressBook
+        .map(
+          (item, idx) => `
+          <div class="grid grid-cols-12 items-center text-[11px] hover:bg-[#eef4fc]">
+            <div class="px-2 py-1.5 col-span-4 truncate font-semibold">${escapeHtml(item.label)}</div>
+            <div class="px-2 py-1.5 col-span-6 truncate font-mono text-[10px]">${item.address}</div>
+            <div class="px-2 py-1.5 col-span-2 text-center space-x-1">
+              <button type="button" class="xp-btn py-0 px-1.5 text-[10px]" onclick="useAddressFromBook('${item.address}')">Use</button>
+              <button type="button" class="xp-btn py-0 px-1 text-[10px] text-red-700" onclick="deleteAddressBookItem(${idx})">×</button>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+    }
+
     async function handleAddAddressBook(event) {
       event.preventDefault();
+      playRetroSound('click');
       const label = document.getElementById('newContactLabel').value.trim();
       const addr = document.getElementById('newContactAddr').value.trim().toUpperCase();
       if (!isValidQubicId(addr)) {
-        alert('Please enter a valid 60-character uppercase Qubic Identity (A-Z).');
+        alert('Qubic Identity ต้องเป็นตัวพิมพ์ใหญ่ A-Z จำนวน 60 ตัวอักษร');
         return;
       }
       state.addressBook.push({ label, address: addr });
@@ -5244,445 +5173,719 @@
       document.getElementById('newContactLabel').value = '';
       document.getElementById('newContactAddr').value = '';
       renderAddressBook();
-      playRetroSound('click');
+      setStatus(`Saved "${label}" to Address Book.`);
     }
 
     async function deleteAddressBookItem(idx) {
+      playRetroSound('click');
       state.addressBook.splice(idx, 1);
       await saveState();
       renderAddressBook();
-      playRetroSound('click');
     }
 
-    function selectRecipientFromBook(address, label) {
+    function useAddressFromBook(addr) {
+      playRetroSound('click');
       closeModal('addressBookModal');
       openSendModal();
-      document.getElementById('sendToInput').value = address;
-      document.getElementById('sendLabelInput').value = label;
+      document.getElementById('sendToInput').value = addr;
     }
 
-    function openIdentityModal(mode = 'generate') {
+    async function openIdentityModal(mode = 'generate') {
       closeAllMenus();
-      document.getElementById('importErrorBox').classList.add('hidden');
+      playRetroSound('click');
       document.getElementById('genErrorBox').classList.add('hidden');
-      document.getElementById('importIdentityInput').value = '';
-      const lblInp = document.getElementById('importAccountLabelInput');
-      if (lblInp) lblInp.value = '';
+      document.getElementById('importErrorBox').classList.add('hidden');
+      document.getElementById('activeSeedDisplay').value = state.seed || '';
       document.getElementById('modalActiveAccName').textContent = state.accountLabel || 'Account 1';
-
-      const activeSeedInp = document.getElementById('activeSeedDisplay');
-      const activeSeedBtn = document.getElementById('toggleActiveSeedEyeBtn');
-      activeSeedInp.value = state.seed || '';
-      activeSeedInp.type = 'password';
-      if (activeSeedBtn) activeSeedBtn.textContent = '👁️ แสดง';
-
+      document.getElementById('importAccountLabelInput').value = `Account ${(state.accounts?.length || 0) + 1}`;
+      document.getElementById('importIdentityInput').value = '';
       document.getElementById('identityModal').classList.remove('hidden');
-      generateNewQubicSeed();
-      if (mode === 'import') {
-        setTimeout(() => document.getElementById('importIdentityInput').focus(), 80);
+
+      if (mode === 'generate' && !document.getElementById('generatedSeedOutput').value) {
+        await generateNewQubicSeed();
       }
+    }
+
+    async function generateNewQubicSeed() {
+      const genBtn = document.getElementById('genSeedBtn');
+      const errBox = document.getElementById('genErrorBox');
+      errBox.classList.add('hidden');
+      genBtn.disabled = true;
+      genBtn.textContent = 'กำลังสร้าง Seed...';
+
+      try {
+        const seed = createRandom55CharSeed();
+        const kp = await deriveQubicKeypair(seed);
+        document.getElementById('generatedSeedOutput').value = kp.seed;
+        document.getElementById('generatedIdOutput').value = kp.publicId;
+        playRetroSound('coin');
+      } catch (err) {
+        errBox.textContent = err.message || 'ไม่สามารถสร้าง Seed ได้';
+        errBox.classList.remove('hidden');
+      } finally {
+        genBtn.disabled = false;
+        genBtn.textContent = '🎲 Generate New Seed';
+      }
+    }
+
+    async function applyGeneratedSeed() {
+      const seed = document.getElementById('generatedSeedOutput').value.trim();
+      const pubId = document.getElementById('generatedIdOutput').value.trim();
+      if (!isValidQubicSeed(seed) || !isValidQubicId(pubId)) return;
+
+      if (!Array.isArray(state.accounts)) state.accounts = [];
+      if (state.accounts.length >= 15) {
+        alert('รองรับสูงสุด 15 แอคเค้าต่อกระเป๋า');
+        return;
+      }
+
+      syncActiveAccountFromTopState();
+      const existingIdx = state.accounts.findIndex((a) => a.address === pubId);
+      if (existingIdx >= 0) {
+        state.accounts[existingIdx].seed = seed;
+        state.activeAccountIndex = existingIdx;
+        state.accountLabel = state.accounts[existingIdx].label;
+      } else {
+        const nextNum = state.accounts.length + 1;
+        const newLabel = `Account ${nextNum}`;
+        state.accounts.push({
+          id: 'acc_' + Date.now() + '_' + nextNum,
+          label: newLabel,
+          address: pubId,
+          seed,
+          balance: 0,
+          transactions: []
+        });
+        state.activeAccountIndex = state.accounts.length - 1;
+        state.accountLabel = newLabel;
+      }
+
+      state.seed = seed;
+      state.address = pubId;
+      state.balance = 0;
+      state.transactions = [];
+      revealedAccountSeeds[state.accounts[state.activeAccountIndex].id || pubId] = true;
+      await saveState();
+      renderAll();
+      closeModal('identityModal');
+      setStatus(`Added & activated ${state.accountLabel}: ${pubId}`);
+      syncQubicNetwork(true);
+    }
+
+    async function handleImportIdentity(event) {
+      event.preventDefault();
+      const errBox = document.getElementById('importErrorBox');
+      errBox.classList.add('hidden');
+      const customLabel = document.getElementById('importAccountLabelInput').value.trim();
+      const raw = document.getElementById('importIdentityInput').value.trim();
+
+      if (!Array.isArray(state.accounts)) state.accounts = [];
+      if (state.accounts.length >= 15) {
+        errBox.textContent = 'รองรับสูงสุด 15 แอคเค้าต่อกระเป๋า';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      syncActiveAccountFromTopState();
+      const nextNum = state.accounts.length + 1;
+      const accLabel = customLabel || `Account ${nextNum}`;
+
+      if (isValidQubicSeed(raw)) {
+        try {
+          const kp = await deriveQubicKeypair(raw);
+          const existingIdx = state.accounts.findIndex((a) => a.address === kp.publicId);
+          if (existingIdx >= 0) {
+            state.accounts[existingIdx].seed = kp.seed;
+            if (customLabel) state.accounts[existingIdx].label = customLabel;
+            state.activeAccountIndex = existingIdx;
+            state.accountLabel = state.accounts[existingIdx].label;
+          } else {
+            state.accounts.push({
+              id: 'acc_' + Date.now() + '_' + nextNum,
+              label: accLabel,
+              address: kp.publicId,
+              seed: kp.seed,
+              balance: 0,
+              transactions: []
+            });
+            state.activeAccountIndex = state.accounts.length - 1;
+            state.accountLabel = accLabel;
+          }
+          state.seed = kp.seed;
+          state.address = kp.publicId;
+          state.balance = 0;
+          state.transactions = [];
+          playRetroSound('coin');
+          await saveState();
+          renderAll();
+          closeModal('identityModal');
+          setStatus(`Added & activated ${state.accountLabel} from 55-char Seed`);
+          syncQubicNetwork(true);
+        } catch (err) {
+          errBox.textContent = err.message || 'ไม่สามารถแปลง Seed เป็น Qubic ID ได้';
+          errBox.classList.remove('hidden');
+        }
+        return;
+      }
+
+      const upperId = raw.toUpperCase();
+      if (isValidQubicId(upperId)) {
+        const existingIdx = state.accounts.findIndex((a) => a.address === upperId);
+        if (existingIdx >= 0) {
+          if (customLabel) state.accounts[existingIdx].label = customLabel;
+          state.activeAccountIndex = existingIdx;
+          state.accountLabel = state.accounts[existingIdx].label;
+          state.seed = state.accounts[existingIdx].seed || '';
+        } else {
+          state.accounts.push({
+            id: 'acc_' + Date.now() + '_' + nextNum,
+            label: accLabel,
+            address: upperId,
+            seed: '',
+            balance: 0,
+            transactions: []
+          });
+          state.activeAccountIndex = state.accounts.length - 1;
+          state.accountLabel = accLabel;
+          state.seed = '';
+        }
+        state.address = upperId;
+        state.balance = 0;
+        state.transactions = [];
+        playRetroSound('click');
+        await saveState();
+        renderAll();
+        closeModal('identityModal');
+        setStatus(`Added Watch-Only ${state.accountLabel}: ${upperId}`);
+        syncQubicNetwork(true);
+        return;
+      }
+
+      errBox.textContent = 'รูปแบบไม่ถูกต้อง: ต้องเป็น Seed ตัวพิมพ์เล็ก a-z จำนวน 55 ตัว หรือ Qubic ID ตัวพิมพ์ใหญ่ A-Z จำนวน 60 ตัว';
+      errBox.classList.remove('hidden');
+    }
+
+    function openQrModal() {
+      closeAllMenus();
+      playRetroSound('click');
+      document.getElementById('qrAddressText').value = state.address;
+      document.getElementById('qrModal').classList.remove('hidden');
+      renderQrCodeCanvas(state.address);
+    }
+
+    function renderQrCodeCanvas(text) {
+      const canvas = document.getElementById('qubicQrCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const size = canvas.width;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, size, size);
+
+      if (typeof window.qrcode === 'function') {
+        try {
+          const qr = window.qrcode(0, 'M');
+          qr.addData(text);
+          qr.make();
+          const count = qr.getModuleCount();
+          const pad = 12;
+          const cellSize = (size - pad * 2) / count;
+          ctx.fillStyle = '#000000';
+          for (let r = 0; r < count; r++) {
+            for (let c = 0; c < count; c++) {
+              if (qr.isDark(r, c)) {
+                ctx.fillRect(
+                  Math.round(pad + c * cellSize),
+                  Math.round(pad + r * cellSize),
+                  Math.ceil(cellSize),
+                  Math.ceil(cellSize)
+                );
+              }
+            }
+          }
+          return;
+        } catch (_) {}
+      }
+
+      ctx.fillStyle = '#111827';
+      ctx.font = '11px monospace';
+      ctx.fillText('QUBIC IDENTITY QR', 46, 98);
+      ctx.font = '9px monospace';
+      ctx.fillText(text.slice(0, 30), 14, 116);
+      ctx.fillText(text.slice(30, 60), 14, 130);
     }
 
     function openAboutModal() {
       closeAllMenus();
+      playRetroSound('click');
       document.getElementById('aboutModal').classList.remove('hidden');
-      playRetroSound('click');
     }
 
-    function closeModal(modalId) {
-      document.getElementById(modalId).classList.add('hidden');
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
     }
 
-    function closeModalOnBackdrop(event, modalId) {
-      if (event.target.id === modalId) closeModal(modalId);
-    }
-
-    function toggleMinimizeWindow() {
-      state.minimized = !state.minimized;
-      const win = document.getElementById('walletWindow');
-      const taskBtn = document.getElementById('taskbarWalletBtn');
-      win.classList.toggle('hidden', state.minimized);
-      taskBtn.classList.toggle('active-tab', !state.minimized);
-      playRetroSound('click');
-    }
-
-    function toggleMinimizeMarketPanel() {
-      state.marketMinimized = !state.marketMinimized;
-      const panel = document.getElementById('xpLeftMarketPanel');
-      const taskBtn = document.getElementById('taskbarMarketBtn');
-      if (panel) panel.classList.toggle('hidden', state.marketMinimized);
-      if (taskBtn) taskBtn.classList.toggle('active-tab', !state.marketMinimized);
-      playRetroSound('click');
-    }
-
-    function toggleMaximizeWindow() {
-      state.maximized = !state.maximized;
-      const win = document.getElementById('walletWindow');
-      if (state.maximized) {
-        win.classList.remove('xl:max-w-[780px]');
-        win.classList.add('max-w-full');
-      } else {
-        win.classList.remove('max-w-full');
-        win.classList.add('xl:max-w-[780px]');
+    function closeModalOnBackdrop(event, id) {
+      if (event.target.id === id) {
+        closeModal(id);
       }
+    }
+
+    async function exportWalletBackup() {
+      closeAllMenus();
       playRetroSound('click');
-    }
-
-    // =========================================================================
-    // 10B. Free Draggable Windows (ลากแถบ Titlebar เพื่อย้ายหน้าต่างได้อิสระ)
-    // =========================================================================
-    let topWindowZ = 25;
-
-    function bringXpWindowToFront(winEl) {
-      if (!winEl) return;
-      topWindowZ += 1;
-      winEl.style.zIndex = String(topWindowZ);
-    }
-
-    function applySavedWindowPositions() {
-      const posMap = state.windowPositions || {};
-      ['xpLeftMarketPanel', 'walletWindow'].forEach((id) => {
-        const el = document.getElementById(id);
-        const pos = posMap[id];
-        if (el && pos && typeof pos.x === 'number' && typeof pos.y === 'number') {
-          el.style.transform = `translate(${pos.x}px, ${pos.y}px)`;
+      syncActiveAccountFromTopState();
+      const exportPayload = { ...state };
+      if (exportPayload.encryptedVault) {
+        exportPayload.seed = '';
+        if (Array.isArray(exportPayload.accounts)) {
+          exportPayload.accounts.forEach((a) => {
+            a.seed = '';
+          });
         }
-      });
-    }
-
-    function resetXpWindowPositions() {
-      state.windowPositions = {};
-      ['xpLeftMarketPanel', 'walletWindow'].forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) {
-          el.style.transform = '';
-          el.style.zIndex = '20';
-        }
-      });
-      topWindowZ = 25;
-      saveState();
-      playRetroSound('click');
-      setStatus('รีเซ็ตตำแหน่งหน้าต่างกลับสู่ค่าเริ่มต้นเรียบร้อยแล้ว');
-    }
-
-    function makeXpWindowDraggable(windowId, handleId) {
-      const winEl = document.getElementById(windowId);
-      const handleEl = document.getElementById(handleId);
-      if (!winEl || !handleEl) return;
-
-      winEl.addEventListener('mousedown', () => bringXpWindowToFront(winEl));
-
-      let isDragging = false;
-      let startClientX = 0;
-      let startClientY = 0;
-      let baseOffsetX = 0;
-      let baseOffsetY = 0;
-
-      const onPointerMove = (e) => {
-        if (!isDragging) return;
-        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-        const nextX = baseOffsetX + (clientX - startClientX);
-        const nextY = baseOffsetY + (clientY - startClientY);
-        winEl.style.transform = `translate(${nextX}px, ${nextY}px)`;
-      };
-
-      const onPointerUp = () => {
-        if (!isDragging) return;
-        isDragging = false;
-        document.body.style.cursor = '';
-        const match = winEl.style.transform.match(/translate\(([-\d.]+)px,\s*([-\d.]+)px\)/);
-        if (match) {
-          if (!state.windowPositions) state.windowPositions = {};
-          state.windowPositions[windowId] = {
-            x: parseFloat(match[1]),
-            y: parseFloat(match[2])
-          };
-          saveState();
-        }
-        window.removeEventListener('mousemove', onPointerMove);
-        window.removeEventListener('mouseup', onPointerUp);
-        window.removeEventListener('touchmove', onPointerMove);
-        window.removeEventListener('touchend', onPointerUp);
-      };
-
-      const onPointerDown = (e) => {
-        if (window.innerWidth < 1280) return;
-        if (e.button !== undefined && e.button !== 0) return;
-        bringXpWindowToFront(winEl);
-        isDragging = true;
-        document.body.style.cursor = 'move';
-        startClientX = e.touches ? e.touches[0].clientX : e.clientX;
-        startClientY = e.touches ? e.touches[0].clientY : e.clientY;
-
-        const saved = (state.windowPositions && state.windowPositions[windowId]) || { x: 0, y: 0 };
-        baseOffsetX = saved.x;
-        baseOffsetY = saved.y;
-
-        window.addEventListener('mousemove', onPointerMove);
-        window.addEventListener('mouseup', onPointerUp);
-        window.addEventListener('touchmove', onPointerMove, { passive: false });
-        window.addEventListener('touchend', onPointerUp);
-      };
-
-      handleEl.addEventListener('mousedown', onPointerDown);
-      handleEl.addEventListener('touchstart', onPointerDown, { passive: true });
-    }
-
-    async function toggleSoundEffects() {
-      state.soundEnabled = !state.soundEnabled;
-      document.getElementById('soundCheck').textContent = state.soundEnabled ? '✓' : '';
-      await saveState();
-      if (state.soundEnabled) playRetroSound('click');
-      closeAllMenus();
-    }
-
-    async function toggleAutoRefresh() {
-      state.autoRefresh = !state.autoRefresh;
-      document.getElementById('autoRefreshCheck').textContent = state.autoRefresh ? '✓' : '';
-      await saveState();
-      closeAllMenus();
-    }
-
-    function exportWalletBackup() {
-      closeAllMenus();
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      }
+      const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `qubic-core-wallet-${state.address.slice(0, 10)}.json`;
+      a.download = `qubic-wallet-backup-${Date.now()}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      playRetroSound('click');
-      setStatus('Wallet JSON backup exported (contains your Seed — keep it secure)');
+      setStatus('Exported Qubic wallet backup JSON.');
     }
 
     function triggerImportBackup() {
       closeAllMenus();
+      playRetroSound('click');
       document.getElementById('backupFileInput').click();
     }
 
     function handleImportBackupFile(event) {
-      const file = event.target.files[0];
+      const file = event.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = async (e) => {
         try {
-          const parsed = JSON.parse(e.target.result);
-          if (!parsed.address || !isValidQubicId(parsed.address)) {
-            throw new Error('Invalid Qubic wallet backup file');
+          const imported = JSON.parse(e.target.result);
+          if (!imported || typeof imported !== 'object') {
+            throw new Error('Invalid backup JSON format');
           }
-          state = { ...createInitialState(), ...parsed };
+          state = {
+            ...createInitialState(),
+            ...imported,
+            address: imported.address || state.address,
+            seed: imported.seed || '',
+            balance: Number(imported.balance) || 0,
+            transactions: Array.isArray(imported.transactions) ? imported.transactions : [],
+            addressBook: Array.isArray(imported.addressBook) ? imported.addressBook : []
+          };
           await saveState();
-          renderAll();
           applyUiVersion();
+          renderAll();
+          setStatus(`Restored wallet from "${file.name}".`);
           syncQubicNetwork(true);
-          playRetroSound('coin');
-          setStatus('Wallet JSON backup restored successfully');
         } catch (err) {
-          alert('Failed to import backup: ' + err.message);
+          alert('ไม่สามารถนำเข้าไฟล์ Backup ได้: ' + err.message);
         }
       };
       reader.readAsText(file);
       event.target.value = '';
     }
 
+    async function toggleSoundEffects() {
+      state.soundEnabled = !state.soundEnabled;
+      document.getElementById('soundCheck').textContent = state.soundEnabled ? '✓' : '';
+      await saveState();
+      playRetroSound('click');
+      setStatus(`Retro XP sound effects ${state.soundEnabled ? 'enabled' : 'muted'}.`);
+    }
+
+    async function toggleAutoRefresh() {
+      playRetroSound('click');
+      state.autoRefresh = !state.autoRefresh;
+      document.getElementById('autoRefreshCheck').textContent = state.autoRefresh ? '✓' : '';
+      await saveState();
+      setupAutoRefresh();
+      setStatus(`Auto-refresh Mainnet tick ${state.autoRefresh ? 'enabled (15s)' : 'disabled'}.`);
+    }
+
+    function setupAutoRefresh() {
+      if (autoRefreshTimer) clearInterval(autoRefreshTimer);
+      if (state.autoRefresh) {
+        autoRefreshTimer = setInterval(() => {
+          syncQubicNetwork(false);
+          fetchQubicMarketData(false);
+        }, 15000);
+      }
+    }
+
+    async function toggleMinimizeWindow() {
+      playRetroSound('click');
+      state.minimized = !state.minimized;
+      const body = document.getElementById('walletBody');
+      const taskBtn = document.getElementById('taskbarWalletBtn');
+      if (state.minimized) {
+        body.classList.add('hidden');
+        taskBtn.classList.remove('active-tab');
+        setStatus('Window minimized to taskbar. Click "Qubic" on taskbar to restore.');
+      } else {
+        body.classList.remove('hidden');
+        taskBtn.classList.add('active-tab');
+        setStatus('Window restored.');
+      }
+      await saveState();
+    }
+
+    async function toggleMinimizeMarketPanel() {
+      playRetroSound('click');
+      state.marketMinimized = !state.marketMinimized;
+      applyMarketPanelMinimizeState();
+      await saveState();
+    }
+
+    function applyMarketPanelMinimizeState() {
+      const panel = document.getElementById('xpLeftMarketPanel');
+      const taskBtn = document.getElementById('taskbarMarketBtn');
+      if (!panel) return;
+      if (state.marketMinimized) {
+        panel.classList.add('hidden');
+        if (taskBtn) taskBtn.classList.remove('active-tab');
+      } else {
+        panel.classList.remove('hidden');
+        if (taskBtn) taskBtn.classList.add('active-tab');
+      }
+    }
+
+    async function toggleMaximizeWindow() {
+      playRetroSound('click');
+      state.maximized = !state.maximized;
+      const win = document.getElementById('walletWindow');
+      if (state.maximized) {
+        win.style.maxWidth = '980px';
+      } else {
+        win.style.maxWidth = '780px';
+      }
+      await saveState();
+    }
+
+    function makeXpWindowDraggable(winId, handleId) {
+      const win = document.getElementById(winId);
+      const handle = document.getElementById(handleId);
+      if (!win || !handle) return;
+
+      let isDragging = false;
+      let startX = 0;
+      let startY = 0;
+      let currentX = 0;
+      let currentY = 0;
+
+      if (state.windowPositions && state.windowPositions[winId]) {
+        currentX = Number(state.windowPositions[winId].x) || 0;
+        currentY = Number(state.windowPositions[winId].y) || 0;
+        win.style.transform = `translate3d(${currentX}px, ${currentY}px, 0)`;
+      }
+
+      function bringToFront() {
+        document.querySelectorAll('#xpLeftMarketPanel, #walletWindow').forEach((el) => {
+          el.style.zIndex = '20';
+        });
+        win.style.zIndex = '35';
+      }
+
+      function onPointerDown(e) {
+        if (window.innerWidth < 1280) return;
+        if (e.target.closest('button')) return;
+        const pt = e.touches ? e.touches[0] : e;
+        isDragging = true;
+        startX = pt.clientX - currentX;
+        startY = pt.clientY - currentY;
+        bringToFront();
+        win.style.transition = 'none';
+      }
+
+      function onPointerMove(e) {
+        if (!isDragging) return;
+        const pt = e.touches ? e.touches[0] : e;
+        currentX = pt.clientX - startX;
+        currentY = pt.clientY - startY;
+        win.style.transform = `translate3d(${currentX}px, ${currentY}px, 0)`;
+      }
+
+      function onPointerUp() {
+        if (!isDragging) return;
+        isDragging = false;
+        win.style.transition = '';
+        if (!state.windowPositions) state.windowPositions = {};
+        state.windowPositions[winId] = { x: currentX, y: currentY };
+        persistSanitizedState();
+      }
+
+      handle.addEventListener('mousedown', onPointerDown);
+      window.addEventListener('mousemove', onPointerMove);
+      window.addEventListener('mouseup', onPointerUp);
+
+      handle.addEventListener('touchstart', onPointerDown, { passive: true });
+      window.addEventListener('touchmove', onPointerMove, { passive: true });
+      window.addEventListener('touchend', onPointerUp);
+    }
+
+    async function resetXpWindowPositions() {
+      state.windowPositions = {};
+      ['xpLeftMarketPanel', 'walletWindow'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.style.transform = 'translate3d(0px, 0px, 0)';
+        }
+      });
+      await saveState();
+      playRetroSound('click');
+      setStatus('รีเซ็ตตำแหน่งหน้าต่าง XP กลับตำแหน่งเริ่มต้นเรียบร้อยแล้ว');
+    }
+
     async function resetDemoWallet() {
       closeAllMenus();
+      playRetroSound('click');
+      if (!window.confirm('สร้าง Seed ใหม่ 55 ตัวอักษรและรีเซ็ตข้อมูลกระเป๋าในเครื่องนี้หรือไม่?')) {
+        return;
+      }
       const freshSeed = createRandom55CharSeed();
       const kp = await deriveQubicKeypair(freshSeed);
+      const keepTheme = state.uiTheme || { preset: 'luna', baseColor: '#0054e3' };
+      const keepModern = state.modernTheme || { accentPreset: 'cyan', accentColor: '#23d3ee', surface: 'dark', brightness: 100 };
+      const keepWp = state.wallpaper;
       state = createInitialState();
+      state.uiTheme = keepTheme;
+      state.modernTheme = keepModern;
+      if (keepWp) state.wallpaper = keepWp;
       state.seed = kp.seed;
       state.address = kp.publicId;
       state.accounts[0].seed = kp.seed;
       state.accounts[0].address = kp.publicId;
       await saveState();
+      applyUiThemeStyle(state.uiTheme);
+      applySavedWallpaper();
       renderAll();
-      applyUiVersion();
+      setStatus('Generated fresh 55-char Qubic Seed & Public Identity.');
       syncQubicNetwork(true);
-      playRetroSound('click');
-      setStatus('Generated fresh Mainnet Qubic Wallet');
     }
 
-    function updateTrayClock() {
+    function updateClock() {
       const now = new Date();
       const hh = String(now.getHours()).padStart(2, '0');
       const mm = String(now.getMinutes()).padStart(2, '0');
-      document.getElementById('trayClock').textContent = `${hh}:${mm}`;
+      const clockEl = document.getElementById('trayClock');
+      if (clockEl) clockEl.textContent = `${hh}:${mm}`;
     }
 
-    // =========================================================================
-    // 11. Desktop PWA Manifest + High-Res PNG Icons + One-Click PC Installer
-    // =========================================================================
-    let deferredInstallPrompt = null;
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
 
-    function initializePwaDesktopSupport() {
+    document.addEventListener('click', (e) => {
+      closeAllMenus();
+      if (!e.target.closest('.relative')) {
+        closeModernCardMenu();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeAllMenus();
+        closeModernCardMenu();
+        ['sendModal', 'addressBookModal', 'identityModal', 'qrModal', 'aboutModal', 'wallpaperModal', 'passwordModal', 'installPcModal', 'renameAccountModal'].forEach(
+          closeModal
+        );
+      }
+    });
+
+    // =========================================================================
+    // 8. PWA Manifest, Service Worker & PC Desktop Install Handler
+    // =========================================================================
+    let deferredPwaInstallPrompt = null;
+
+    function buildCoinPngDataUrl(size = 192) {
       try {
-        const sizes = [192, 512];
-        const pngDataUrls = {};
+        const c = document.createElement('canvas');
+        c.width = size;
+        c.height = size;
+        const ctx = c.getContext('2d');
+        const r = size / 2;
 
-        sizes.forEach((sz) => {
-          const c = document.createElement('canvas');
-          c.width = sz;
-          c.height = sz;
-          const ctx = c.getContext('2d');
+        ctx.beginPath();
+        ctx.arc(r, r, r - 2, 0, Math.PI * 2);
+        ctx.fillStyle = '#091622';
+        ctx.fill();
+        ctx.lineWidth = Math.max(4, size * 0.04);
+        ctx.strokeStyle = '#5bd4f8';
+        ctx.stroke();
 
-          const rimGrad = ctx.createLinearGradient(0, 0, sz, sz);
-          rimGrad.addColorStop(0, '#96c3de');
-          rimGrad.addColorStop(0.5, '#1d384a');
-          rimGrad.addColorStop(1, '#5d8aa6');
-          ctx.fillStyle = rimGrad;
-          ctx.beginPath();
-          ctx.arc(sz / 2, sz / 2, sz * 0.48, 0, Math.PI * 2);
-          ctx.fill();
+        ctx.save();
+        ctx.shadowColor = '#5bd4f8';
+        ctx.shadowBlur = size * 0.08;
+        ctx.fillStyle = '#99ecff';
 
-          const bgGrad = ctx.createRadialGradient(sz * 0.38, sz * 0.28, sz * 0.05, sz / 2, sz / 2, sz * 0.45);
-          bgGrad.addColorStop(0, '#1d3b4e');
-          bgGrad.addColorStop(0.6, '#0b1924');
-          bgGrad.addColorStop(1, '#040a10');
-          ctx.fillStyle = bgGrad;
-          ctx.beginPath();
-          ctx.arc(sz / 2, sz / 2, sz * 0.43, 0, Math.PI * 2);
-          ctx.fill();
+        const barW = size * 0.13;
+        const leftX = size * 0.33;
+        const topY = size * 0.24;
+        const leftH = size * 0.38;
 
-          ctx.shadowColor = '#5bd4f8';
-          ctx.shadowBlur = sz * 0.06;
-          const barGrad = ctx.createLinearGradient(0, sz * 0.24, 0, sz * 0.76);
-          barGrad.addColorStop(0, '#e8fbff');
-          barGrad.addColorStop(0.5, '#99ecff');
-          barGrad.addColorStop(1, '#5bd4f8');
-          ctx.fillStyle = barGrad;
+        const rightX = size * 0.53;
+        const rightH = size * 0.52;
 
-          ctx.fillRect(sz * 0.335, sz * 0.24, sz * 0.125, sz * 0.375);
-          ctx.fillRect(sz * 0.523, sz * 0.24, sz * 0.125, sz * 0.515);
-          ctx.shadowBlur = 0;
+        ctx.beginPath();
+        ctx.roundRect(leftX, topY, barW, leftH, size * 0.015);
+        ctx.fill();
 
-          pngDataUrls[sz] = c.toDataURL('image/png');
-        });
+        ctx.beginPath();
+        ctx.roundRect(rightX, topY, barW, rightH, size * 0.015);
+        ctx.fill();
+        ctx.restore();
 
-        const pngFav = document.getElementById('qubicFaviconPng');
-        const appleTouch = document.getElementById('qubicAppleTouchIcon');
-        if (pngFav && pngDataUrls[192]) pngFav.href = pngDataUrls[192];
-        if (appleTouch && pngDataUrls[192]) appleTouch.href = pngDataUrls[192];
+        return c.toDataURL('image/png');
+      } catch (_) {
+        return '';
+      }
+    }
 
-        const manifestObj = {
-          name: 'Qubic Core Wallet (Dual XP & Modern)',
-          short_name: 'Qubic Wallet',
-          description: 'Qubic Mainnet Cryptographic Core Wallet — Retro Windows XP & Modern Edition',
-          start_url: window.location.href,
-          scope: './',
-          display: 'standalone',
-          orientation: 'any',
-          background_color: '#091622',
-          theme_color: '#0054e3',
-          icons: [
-            { src: pngDataUrls[192], sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-            { src: pngDataUrls[512], sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
-          ]
-        };
+    function setupPwaManifestAndIcons() {
+      const icon192 = buildCoinPngDataUrl(192);
+      const icon512 = buildCoinPngDataUrl(512);
+      const favSvg = document.getElementById('qubicFaviconSvg')?.getAttribute('href') || '';
+      const bestIcon = icon192 || favSvg;
 
-        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
-        const manifestUrl = URL.createObjectURL(manifestBlob);
+      const favPngLink = document.getElementById('qubicFaviconPng');
+      const appleTouchLink = document.getElementById('qubicAppleTouchIcon');
+      if (favPngLink && bestIcon) favPngLink.href = bestIcon;
+      if (appleTouchLink && bestIcon) appleTouchLink.href = bestIcon;
+
+      const icons = [];
+      if (icon192) {
+        icons.push({ src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' });
+      }
+      if (icon512) {
+        icons.push({ src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' });
+      }
+      if (favSvg) {
+        icons.push({ src: favSvg, sizes: 'any', type: 'image/svg+xml', purpose: 'any' });
+      }
+
+      const manifestObj = {
+        name: 'Qubic Core Wallet',
+        short_name: 'Qubic Wallet',
+        description: 'Qubic Core Wallet (Retro XP v0.1.0 & Modern v4.26.4)',
+        start_url: window.location.href,
+        scope: './',
+        display: 'standalone',
+        orientation: 'any',
+        background_color: '#0b1924',
+        theme_color: state.uiTheme?.baseColor || '#0054e3',
+        icons
+      };
+
+      try {
+        const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        const manifestUrl = URL.createObjectURL(blob);
         const manifestLink = document.getElementById('qubicPwaManifest');
         if (manifestLink) manifestLink.href = manifestUrl;
+      } catch (_) {}
 
-        if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
+      if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+        try {
           const swCode = `
-            self.addEventListener('install', (e) => self.skipWaiting());
-            self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+            self.addEventListener('install', (e) => { self.skipWaiting(); });
+            self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
             self.addEventListener('fetch', (e) => {
-              e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+              if (e.request.method !== 'GET') return;
+              e.respondWith(
+                fetch(e.request).catch(() => caches.match(e.request))
+              );
             });
           `;
           const swBlob = new Blob([swCode], { type: 'application/javascript' });
           const swUrl = URL.createObjectURL(swBlob);
           navigator.serviceWorker.register(swUrl).catch(() => {});
-        }
-      } catch (err) {
-        console.warn('PWA setup note:', err);
+        } catch (_) {}
       }
     }
 
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
-      deferredInstallPrompt = e;
-      const tbBtn = document.getElementById('installPcToolbarBtn');
+      deferredPwaInstallPrompt = e;
+      const btn = document.getElementById('installPcToolbarBtn');
       const taskBtn = document.getElementById('taskbarInstallPcBtn');
-      if (tbBtn) tbBtn.classList.add('ring-2', 'ring-emerald-500');
-      if (taskBtn) taskBtn.classList.add('font-bold');
-    });
-
-    window.addEventListener('appinstalled', () => {
-      deferredInstallPrompt = null;
-      closeModal('installPcModal');
-      playRetroSound('coin');
-      setStatus('✅ ติดตั้ง Qubic Core Wallet ลงบนเครื่อง PC เรียบร้อยแล้ว! เปิดจากไอคอนหน้าจอ Desktop ได้ทันที');
+      if (btn) btn.innerHTML = '<span>🚀 ติดตั้งแอปลง PC</span>';
+      if (taskBtn) taskBtn.innerHTML = '<span>🚀</span><span class="sm:hidden">ติดตั้ง</span><span class="hidden sm:inline">ติดตั้งแอปลง PC</span>';
     });
 
     async function triggerInstallPcApp() {
       closeAllMenus();
       playRetroSound('click');
-      if (deferredInstallPrompt) {
-        await confirmNativePwaInstall();
-        return;
+      if (deferredPwaInstallPrompt) {
+        deferredPwaInstallPrompt.prompt();
+        const choice = await deferredPwaInstallPrompt.userChoice.catch(() => ({ outcome: 'dismissed' }));
+        deferredPwaInstallPrompt = null;
+        if (choice.outcome === 'accepted') {
+          setStatus('✅ กำลังติดตั้ง Qubic Core Wallet ลงบนเครื่อง PC เรียบร้อยแล้ว!');
+          return;
+        }
       }
-      document.getElementById('installNativePromptBox').classList.add('hidden');
+      const nativeBox = document.getElementById('installNativePromptBox');
+      if (nativeBox) {
+        nativeBox.classList.toggle('hidden', !Boolean(deferredPwaInstallPrompt));
+      }
       document.getElementById('installPcModal').classList.remove('hidden');
     }
 
     async function confirmNativePwaInstall() {
-      if (!deferredInstallPrompt) return;
-      deferredInstallPrompt.prompt();
-      const choice = await deferredInstallPrompt.userChoice;
-      if (choice && choice.outcome === 'accepted') {
-        setStatus('กำลังสร้างไอคอน Qubic Core Wallet บนหน้าจอ Desktop...');
-      }
-      deferredInstallPrompt = null;
+      if (!deferredPwaInstallPrompt) return;
+      deferredPwaInstallPrompt.prompt();
+      await deferredPwaInstallPrompt.userChoice.catch(() => {});
+      deferredPwaInstallPrompt = null;
       closeModal('installPcModal');
     }
 
-    // Boot Application
-    (async function init() {
-      initializePwaDesktopSupport();
-      applyUiThemeStyle(state.uiTheme);
-      applyModernAppearance();
-      applySavedWallpaper();
-      applySavedWindowPositions();
-      makeXpWindowDraggable('xpLeftMarketPanel', 'marketWindowTitlebar');
-      makeXpWindowDraggable('walletWindow', 'walletWindowTitlebar');
-      document.getElementById('soundCheck').textContent = state.soundEnabled ? '✓' : '';
-      document.getElementById('autoRefreshCheck').textContent = state.autoRefresh ? '✓' : '';
+    // Initialize Application
+    setupPwaManifestAndIcons();
+    applyUiThemeStyle(state.uiTheme);
+    applyModernAppearance();
+    applySavedWallpaper();
+    applyUiVersion();
+    makeXpWindowDraggable('xpLeftMarketPanel', 'marketWindowTitlebar');
+    makeXpWindowDraggable('walletWindow', 'walletWindowTitlebar');
+    document.getElementById('soundCheck').textContent = state.soundEnabled ? '✓' : '';
+    document.getElementById('autoRefreshCheck').textContent = state.autoRefresh ? '✓' : '';
+    if (state.minimized) {
+      document.getElementById('walletBody').classList.add('hidden');
+      document.getElementById('taskbarWalletBtn').classList.remove('active-tab');
+    }
+    applyMarketPanelMinimizeState();
+    updateClock();
+    setInterval(updateClock, 15000);
+    renderAll();
+    renderWinampPlaylist();
+    fetchQubicMarketData(false);
 
-      if (state.encryptedVault) {
-        isWalletLocked = true;
-        state.seed = '';
-        if (Array.isArray(state.accounts)) {
-          state.accounts.forEach((a) => {
-            a.seed = '';
-          });
-        }
-        renderAll();
-        applyUiVersion();
-        updateTrayClock();
-        setInterval(updateTrayClock, 10000);
-        updateBiometricUI();
-        document.getElementById('walletLockScreen').classList.remove('hidden');
-        if (state.biometricVault && state.biometricVault.credentialId) {
-          setTimeout(() => unlockWithBiometricFaceId(), 300);
-        }
-        return;
+    if (state.encryptedVault && !sessionMasterPassword) {
+      isWalletLocked = true;
+      updateBiometricUI();
+      document.getElementById('walletLockScreen').classList.remove('hidden');
+      if (state.biometricVault && state.biometricVault.credentialId) {
+        setTimeout(() => unlockWithBiometricFaceId(), 350);
+      } else {
+        setTimeout(() => document.getElementById('unlockPwInput')?.focus(), 80);
       }
-
-      renderAll();
-      applyUiVersion();
-      updateTrayClock();
-      setInterval(updateTrayClock, 10000);
-      startAutoRefreshLoop();
-      fetchQubicMarketData(false);
-
-      await window.onQubicCryptoReady();
-      syncQubicNetwork(false);
-    })();
+    } else {
+      window.__qubicLoadPromise.then(() => {
+        window.onQubicCryptoReady?.();
+        syncQubicNetwork(false);
+      });
+      setupAutoRefresh();
+    }
   </script>
 </body>
 </html>
+```[cite: 1, 2, 3]
