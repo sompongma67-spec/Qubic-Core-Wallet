@@ -1,37 +1,23 @@
-    (function setupPwaAndServiceWorker() {
-      // 1. ลงทะเบียน Service Worker เพื่อให้เบราว์เซอร์อนุญาตการติดตั้ง (beforeinstallprompt)
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js').catch((err) => {
-            console.warn('SW registration failed:', err);
-          });
-        });
-      }
-
-      // 2. สร้างไอคอน PNG 192x192 ผ่าน Canvas สำหรับ Apple Touch Icon และ Favicon
-      try {
-        const canvas = document.createElement('canvas');
-        canvas.width = 192;
-        canvas.height = 192;
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          ctx.fillStyle = '#091622';
-          ctx.beginPath();
-          ctx.arc(96, 96, 92, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.lineWidth = 6;
-          ctx.strokeStyle = '#23d3ee';
-          ctx.stroke();
-
-          ctx.fillStyle = '#99ecff';
-          ctx.fillRect(64, 46, 24, 72);
-          ctx.fillRect(100, 46, 24, 98);
-
-          const pngDataUrl = canvas.toDataURL('image/png');
-          const pngLink = document.getElementById('qubicFaviconPng');
-          const appleLink = document.getElementById('qubicAppleTouchIcon');
-          if (pngLink) pngLink.href = pngDataUrl;
-          if (appleLink) appleLink.href = pngDataUrl;
-        }
-      } catch (_) {}
-    })();
+{
+  "name": "Qubic Core Wallet",
+  "short_name": "Qubic Wallet",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#091622",
+  "theme_color": "#091622",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Ccircle cx='96' cy='96' r='90' fill='%23091622' stroke='%2323d3ee' stroke-width='6'/%3E%3Crect x='64' y='46' width='24' height='72' fill='%2399ecff'/%3E%3Crect x='100' y='46' width='24' height='98' fill='%2399ecff'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Ccircle cx='256' cy='256' r='240' fill='%23091622' stroke='%2323d3ee' stroke-width='16'/%3E%3Crect x='170' y='122' width='64' height='192' fill='%2399ecff'/%3E%3Crect x='266' y='122' width='64' height='262' fill='%2399ecff'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
