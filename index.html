@@ -3766,7 +3766,7 @@
       if (window.__qubicMarketTimer) clearInterval(window.__qubicMarketTimer);
       window.__qubicMarketTimer = setInterval(() => {
         if (!document.hidden) fetchQubicMarketData(false);
-      }, 5000);
+      }, 30000);
         await window.onQubicCryptoReady?.();
         syncQubicNetwork(false);
         playRetroSound('coin');
@@ -4681,79 +4681,35 @@
     }
 
     async function fetchQubicMarketData(manual = false) {
-      let gotLivePrice = false;
-
-      // 1. Primary: CoinGecko Simple Price + OHLC
+      const srcEl = document.getElementById('qubicPriceSourceTag');
       try {
         const cgRes = await fetch(
           'https://api.coingecko.com/api/v3/simple/price?ids=qubic-network&vs_currencies=usd,thb&include_24hr_change=true',
           { cache: 'no-store' }
         );
-        if (cgRes.ok) {
-          const data = await cgRes.json();
-          const info = data['qubic-network'];
-          if (info && Number(info.usd) > 0) {
-            if (Number(info.thb) > 0) {
-              currentThbRate = Number(info.thb) / Number(info.usd);
-            }
-            const daysMap = { '24h': '1', '7d': '7', '30d': '30' };
-            const oh = await fetchCoinGeckoOhlc(daysMap[currentCandleTimeframe] || '1');
-            if (oh) {
-              qubicCandles = buildCandlesFromCoinGeckoOhlc(oh, Number(info.usd));
-            }
-            applyLivePriceToUI(Number(info.usd), Number(info.usd_24h_change || 0), 'CoinGecko', manual);
-            gotLivePrice = true;
-          }
+        if (!cgRes.ok) throw new Error(`HTTP ${cgRes.status}`);
+        const data = await cgRes.json();
+        const info = data['qubic-network'];
+        if (!info || Number(info.usd) <= 0) {
+          throw new Error('Invalid CoinGecko payload');
         }
-      } catch (_) {}
-
-      if (gotLivePrice) return;
-
-      // 2. Secondary: CoinPaprika
-      try {
-        const cpRes = await fetch('https://api.coinpaprika.com/v1/tickers/qubic-qubic', { cache: 'no-store' });
-        if (cpRes.ok) {
-          const cpData = await cpRes.json();
-          const usdQuote = cpData?.quotes?.USD;
-          if (usdQuote && Number(usdQuote.price) > 0) {
-            if (!qubicCandles.length) qubicCandles = buildCandlesFromCoinGeckoOhlc(null, Number(usdQuote.price));
-            applyLivePriceToUI(Number(usdQuote.price), Number(usdQuote.percent_change_24h || 0), 'CoinPaprika', manual);
-            return;
-          }
+        if (Number(info.thb) > 0) {
+          currentThbRate = Number(info.thb) / Number(info.usd);
         }
-      } catch (_) {}
-
-      // 3. Tertiary: MEXC
-      try {
-        const mexcRes = await fetch('https://api.mexc.com/api/v3/ticker/24hr?symbol=QUBICUSDT', { cache: 'no-store' });
-        if (mexcRes.ok) {
-          const mexcData = await mexcRes.json();
-          if (mexcData && Number(mexcData.lastPrice) > 0) {
-            if (!qubicCandles.length) qubicCandles = buildCandlesFromCoinGeckoOhlc(null, Number(mexcData.lastPrice));
-            applyLivePriceToUI(Number(mexcData.lastPrice), Number(mexcData.priceChangePercent || 0), 'MEXC Live', manual);
-            return;
-          }
+        const daysMap = { '24h': '1', '7d': '7', '30d': '30' };
+        const oh = await fetchCoinGeckoOhlc(daysMap[currentCandleTimeframe] || '1');
+        if (oh) {
+          qubicCandles = buildCandlesFromCoinGeckoOhlc(oh, Number(info.usd));
         }
-      } catch (_) {}
-
-      // 4. Quaternary: DexScreener
-      try {
-        const dexRes = await fetch('https://api.dexscreener.com/latest/dex/search?q=QUBIC%20USDT', { cache: 'no-store' });
-        if (dexRes.ok) {
-          const dexData = await dexRes.json();
-          const pair = Array.isArray(dexData?.pairs)
-            ? dexData.pairs.find((p) => (p.baseToken?.symbol || '').toUpperCase() === 'QUBIC' && Number(p.priceUsd) > 0)
-            : null;
-          if (pair) {
-            if (!qubicCandles.length) qubicCandles = buildCandlesFromCoinGeckoOhlc(null, Number(pair.priceUsd));
-            applyLivePriceToUI(Number(pair.priceUsd), Number(pair.priceChange?.h24 || 0), 'DexScreener', manual);
-            return;
-          }
-        }
-      } catch (_) {}
+        applyLivePriceToUI(Number(info.usd), Number(info.usd_24h_change || 0), 'CoinGecko', manual);
+        return;
+      } catch (err) {
+        console.warn('CoinGecko fetch failed:', err);
+        if (srcEl) srcEl.textContent = 'CoinGecko Retry...';
+      }
 
       if (!qubicCandles.length) qubicCandles = buildCandlesFromCoinGeckoOhlc(null, currentQubicUsdPrice);
-      applyLivePriceToUI(currentQubicUsdPrice, null, 'CoinGecko Sync', manual);
+      applyLivePriceToUI(currentQubicUsdPrice, null, 'CoinGecko', manual);
     }
 
     function updateExchangeTickerPrices(basePrice) {
