@@ -507,13 +507,8 @@
 
     /* Bottom Classic Windows XP Taskbar */
     .xp-taskbar {
-      position: fixed;
-      bottom: 0 !important;
-      left: 0;
-      right: 0;
-      margin: 0 !important;
-      height: 36px;
-      padding-bottom: 0 !important;
+      height: calc(36px + env(safe-area-inset-bottom, 0px));
+      padding-bottom: env(safe-area-inset-bottom, 0px);
       background: linear-gradient(
         180deg,
         var(--ui-task-top) 0%,
@@ -813,6 +808,40 @@
       outline: 2px solid var(--mod-text);
       transform: scale(1.15);
     }
+
+    /* Real-Time Live Green Dot & Price Flash */
+    .live-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background-color: #10b981;
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+      animation: livePulse 1.6s infinite;
+      vertical-align: middle;
+    }
+    @keyframes livePulse {
+      0% {
+        transform: scale(0.95);
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.75);
+      }
+      70% {
+        transform: scale(1.05);
+        box-shadow: 0 0 0 5px rgba(16, 185, 129, 0);
+      }
+      100% {
+        transform: scale(0.95);
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+      }
+    }
+    .price-flash-up {
+      color: #059669 !important;
+      transition: color 0.3s ease;
+    }
+    .price-flash-down {
+      color: #dc2626 !important;
+      transition: color 0.3s ease;
+    }
   </style>
 </head>
 <body>
@@ -1041,7 +1070,10 @@
             <span id="qubicBqubicPrice" class="font-mono font-semibold text-gray-800">$270.00</span>
           </div>
           <div class="text-[9.5px] text-gray-500 flex items-center justify-between pt-0.5">
-            <span id="qubicPriceSourceTag" class="text-sky-700 font-semibold">Live Feed</span>
+            <span class="inline-flex items-center gap-1.5 text-emerald-700 font-semibold">
+              <span class="live-dot" title="Real-Time Live Feed"></span>
+              <span id="qubicPriceSourceTag">LIVE</span>
+            </span>
             <span id="qubicPriceUpdatedTime" class="font-mono">อัปเดต: --:--:--</span>
           </div>
         </div>
@@ -1621,7 +1653,7 @@
       onclick="openOfficialQubicWallet()"
       title="กดเพื่อเปิดหน้าวอเล็ต Qubic (wallet.qubic.org)"
       aria-label="Open Qubic Wallet"
-      class="fixed bottom-14 sm:bottom-11 right-3 sm:right-4 z-[90] w-[52px] h-[52px] sm:w-14 sm:h-14 rounded-full bg-[#091622] border-2 border-[#5bd4f8] shadow-[0_6px_22px_rgba(35,211,238,0.45)] flex items-center justify-center active:scale-95 hover:scale-105 transition-transform cursor-pointer group"
+      class="fixed bottom-11 sm:bottom-9 right-3 sm:right-4 z-[90] w-[52px] h-[52px] sm:w-14 sm:h-14 rounded-full bg-[#091622] border-2 border-[#5bd4f8] shadow-[0_6px_22px_rgba(35,211,238,0.45)] flex items-center justify-center active:scale-95 hover:scale-105 transition-transform cursor-pointer group"
     >
       <svg class="w-10 h-10 sm:w-11 sm:h-11 drop-shadow">
         <use href="#qubic-logo-coin"></use>
@@ -3700,6 +3732,10 @@
         }
         initXpDraggableWindows();
         fetchQubicMarketData(false);
+      if (window.__qubicMarketTimer) clearInterval(window.__qubicMarketTimer);
+      window.__qubicMarketTimer = setInterval(() => {
+        if (!document.hidden) fetchQubicMarketData(false);
+      }, 5000);
         await window.onQubicCryptoReady?.();
         syncQubicNetwork(false);
         playRetroSound('coin');
@@ -4360,10 +4396,21 @@
       const srcEl = document.getElementById('qubicPriceSourceTag');
       const timeEl = document.getElementById('qubicPriceUpdatedTime');
 
-      if (usdEl) usdEl.textContent = `$${currentQubicUsdPrice.toFixed(8)}`;
+      const prevPrice = Number(window.__lastQubicUsdPrice || 0);
+      window.__lastQubicUsdPrice = currentQubicUsdPrice;
+
+      if (usdEl) {
+        usdEl.textContent = `$${currentQubicUsdPrice.toFixed(8)}`;
+        if (prevPrice > 0 && currentQubicUsdPrice !== prevPrice) {
+          usdEl.classList.remove('price-flash-up', 'price-flash-down');
+          void usdEl.offsetWidth;
+          usdEl.classList.add(currentQubicUsdPrice > prevPrice ? 'price-flash-up' : 'price-flash-down');
+          setTimeout(() => usdEl.classList.remove('price-flash-up', 'price-flash-down'), 900);
+        }
+      }
       if (thbEl) thbEl.textContent = `≈ ฿${thb.toFixed(6)}`;
       if (bqEl) bqEl.textContent = `$${formatNumber(bqubic.toFixed(2))}`;
-      if (srcEl) srcEl.textContent = `Live: ${sourceLabel}`;
+      if (srcEl) srcEl.textContent = `LIVE • ${sourceLabel}`;
       if (timeEl) timeEl.textContent = `อัปเดต ${timeStr}`;
 
       const modBq = document.getElementById('modernBqubicRateHeader');
