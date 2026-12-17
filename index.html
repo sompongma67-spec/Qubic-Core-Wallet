@@ -1078,26 +1078,39 @@
           </div>
         </div>
 
-        <!-- CoinGecko-Style Candlestick Chart Box -->
+        <!-- CoinGecko-Style Candlestick Chart Box + TradingView Toggle -->
         <div class="bg-[#0b131b] border border-[#1f2e3d] p-2 text-white space-y-1.5">
           <div class="flex items-center justify-between gap-1">
             <div class="flex items-center gap-1">
               <span class="font-bold text-[10.5px] text-cyan-300">กราฟแท่งเทียน</span>
-              <span class="text-[9px] text-slate-400">CoinGecko</span>
+              <span id="cgChartSourceLabel" class="text-[9px] text-slate-400">CoinGecko</span>
             </div>
-            <div class="flex items-center gap-0.5 font-mono text-[9px]">
-              <button type="button" id="cgTf24h" onclick="setCandleTimeframe('24h')" class="px-1.5 py-0.5 rounded bg-cyan-500 text-slate-950 font-bold cursor-pointer">24H</button>
-              <button type="button" id="cgTf7d" onclick="setCandleTimeframe('7d')" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">7D</button>
-              <button type="button" id="cgTf1m" onclick="setCandleTimeframe('30d')" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">1M</button>
-            </div>
+            <button
+              type="button"
+              id="btnToggleTradingView"
+              onclick="toggleTradingViewMode()"
+              class="px-1.5 py-0.5 rounded bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-[8.5px] cursor-pointer transition"
+              title="สลับดูกราฟระหว่าง CoinGecko และ TradingView"
+            >
+              📈 TradingView
+            </button>
           </div>
 
-          <div class="flex items-baseline justify-between font-mono text-[9.5px] text-slate-300">
+          <div class="flex items-center gap-0.5 flex-wrap font-mono text-[8.5px]">
+            <button type="button" id="cgTf15m" onclick="setCandleTimeframe('15m')" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">15M</button>
+            <button type="button" id="cgTf30m" onclick="setCandleTimeframe('30m')" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">30M</button>
+            <button type="button" id="cgTf1h" onclick="setCandleTimeframe('1h')" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">1H</button>
+            <button type="button" id="cgTf24h" onclick="setCandleTimeframe('24h')" class="px-1.5 py-0.5 rounded bg-cyan-500 text-slate-950 font-bold cursor-pointer">24H</button>
+            <button type="button" id="cgTf7d" onclick="setCandleTimeframe('7d')" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">7D</button>
+            <button type="button" id="cgTf1m" onclick="setCandleTimeframe('30d')" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">1M</button>
+          </div>
+
+          <div id="cgCandleSummaryRow" class="flex items-baseline justify-between font-mono text-[9.5px] text-slate-300">
             <span id="cgCandleSummary">O: $0.00000236 • H: -- • L: --</span>
             <span id="cgCandleHoverPrice" class="text-cyan-300 font-semibold">C: $0.00000236</span>
           </div>
 
-          <div class="relative bg-[#070d12] border border-[#1a2936] rounded overflow-hidden">
+          <div id="cgCanvasWrapper" class="relative bg-[#070d12] border border-[#1a2936] rounded overflow-hidden">
             <canvas
               id="qubicCandlestickCanvas"
               width="245"
@@ -1106,6 +1119,10 @@
               onmousemove="handleCandlestickMouseMove(event)"
               onmouseleave="handleCandlestickMouseLeave()"
             ></canvas>
+          </div>
+
+          <div id="tvChartWrapper" class="hidden relative bg-[#070d12] border border-[#1a2936] rounded overflow-hidden h-[200px]">
+            <div id="tradingview_qubic_widget" class="w-full h-full"></div>
           </div>
         </div>
 
@@ -4468,18 +4485,126 @@
       return null;
     }
 
+    let isTradingViewMode = false;
+    let tvWidgetScriptLoaded = false;
+
+    function aggregateCandlesByMs(ohlcRows, bucketMs) {
+      if (!bucketMs || !Array.isArray(ohlcRows) || ohlcRows.length === 0) return ohlcRows;
+      const buckets = new Map();
+      for (const row of ohlcRows) {
+        const ts = Number(row[0] || 0);
+        const o = Number(row[1] || 0);
+        const h = Number(row[2] || 0);
+        const l = Number(row[3] || 0);
+        const c = Number(row[4] || 0);
+        const key = Math.floor(ts / bucketMs) * bucketMs;
+        if (!buckets.has(key)) {
+          buckets.set(key, [key, o, h, l, c]);
+        } else {
+          const b = buckets.get(key);
+          b[2] = Math.max(b[2], h);
+          b[3] = Math.min(b[3], l);
+          b[4] = c;
+        }
+      }
+      return Array.from(buckets.values()).sort((a, b) => a[0] - b[0]);
+    }
+
+    function toggleTradingViewMode() {
+      isTradingViewMode = !isTradingViewMode;
+      const cgWrap = document.getElementById('cgCanvasWrapper');
+      const cgSumRow = document.getElementById('cgCandleSummaryRow');
+      const tvWrap = document.getElementById('tvChartWrapper');
+      const btn = document.getElementById('btnToggleTradingView');
+      const srcLbl = document.getElementById('cgChartSourceLabel');
+
+      if (isTradingViewMode) {
+        if (cgWrap) cgWrap.classList.add('hidden');
+        if (cgSumRow) cgSumRow.classList.add('hidden');
+        if (tvWrap) tvWrap.classList.remove('hidden');
+        if (btn) btn.textContent = '📊 CoinGecko';
+        if (srcLbl) srcLbl.textContent = 'TradingView';
+        renderTradingViewWidget(currentCandleTimeframe);
+      } else {
+        if (tvWrap) tvWrap.classList.add('hidden');
+        if (cgWrap) cgWrap.classList.remove('hidden');
+        if (cgSumRow) cgSumRow.classList.remove('hidden');
+        if (btn) btn.textContent = '📈 TradingView';
+        if (srcLbl) srcLbl.textContent = 'CoinGecko';
+        setCandleTimeframe(currentCandleTimeframe);
+      }
+      playRetroSound('click');
+    }
+
+    function renderTradingViewWidget(tf) {
+      const intervalMap = { '15m': '15', '30m': '30', '1h': '60', '24h': '60', '7d': '240', '30d': 'D' };
+      const interval = intervalMap[tf] || '15';
+      const initWidget = () => {
+        const container = document.getElementById('tradingview_qubic_widget');
+        if (!container || typeof TradingView === 'undefined') return;
+        container.innerHTML = '';
+        new TradingView.widget({
+          autosize: true,
+          symbol: 'MEXC:QUBICUSDT',
+          interval: interval,
+          timezone: 'Asia/Bangkok',
+          theme: 'dark',
+          style: '1',
+          locale: 'th_TH',
+          enable_publishing: false,
+          hide_top_toolbar: false,
+          allow_symbol_change: true,
+          container_id: 'tradingview_qubic_widget'
+        });
+      };
+
+      if (tvWidgetScriptLoaded && typeof TradingView !== 'undefined') {
+        initWidget();
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = 'https://s3.tradingview.com/tv.js';
+      script.async = true;
+      script.onload = () => {
+        tvWidgetScriptLoaded = true;
+        initWidget();
+      };
+      document.head.appendChild(script);
+    }
+
     async function setCandleTimeframe(tf) {
       currentCandleTimeframe = tf;
-      ['24h', '7d', '30d'].forEach((k) => {
-        const btn = document.getElementById(k === '24h' ? 'cgTf24h' : k === '7d' ? 'cgTf7d' : 'cgTf1m');
+      const btnIdMap = {
+        '15m': 'cgTf15m',
+        '30m': 'cgTf30m',
+        '1h': 'cgTf1h',
+        '24h': 'cgTf24h',
+        '7d': 'cgTf7d',
+        '30d': 'cgTf1m'
+      };
+      Object.keys(btnIdMap).forEach((k) => {
+        const btn = document.getElementById(btnIdMap[k]);
         if (!btn) return;
         const active = k === tf;
         btn.className = active
           ? 'px-1.5 py-0.5 rounded bg-cyan-500 text-slate-950 font-bold cursor-pointer'
           : 'px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer';
       });
-      const daysMap = { '24h': '1', '7d': '7', '30d': '30' };
-      const oh = await fetchCoinGeckoOhlc(daysMap[tf] || '1');
+
+      if (isTradingViewMode) {
+        renderTradingViewWidget(tf);
+        playRetroSound('click');
+        return;
+      }
+
+      const daysMap = { '15m': '1', '30m': '1', '1h': '1', '24h': '1', '7d': '7', '30d': '30' };
+      const bucketMap = {
+        '15m': 15 * 60 * 1000,
+        '30m': 30 * 60 * 1000,
+        '1h': 60 * 60 * 1000
+      };
+      const rawOh = await fetchCoinGeckoOhlc(daysMap[tf] || '1');
+      const oh = rawOh && bucketMap[tf] ? aggregateCandlesByMs(rawOh, bucketMap[tf]) : rawOh;
       qubicCandles = buildCandlesFromCoinGeckoOhlc(oh, currentQubicUsdPrice);
       renderCandlestickChart();
       playRetroSound('click');
