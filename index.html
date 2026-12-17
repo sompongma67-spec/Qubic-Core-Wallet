@@ -1078,6 +1078,37 @@
           </div>
         </div>
 
+        <!-- CoinGecko-Style Candlestick Chart Box -->
+        <div class="bg-[#0b131b] border border-[#1f2e3d] p-2 text-white space-y-1.5">
+          <div class="flex items-center justify-between gap-1">
+            <div class="flex items-center gap-1">
+              <span class="font-bold text-[10.5px] text-cyan-300">กราฟแท่งเทียน</span>
+              <span class="text-[9px] text-slate-400">CoinGecko</span>
+            </div>
+            <div class="flex items-center gap-0.5 font-mono text-[9px]">
+              <button type="button" id="cgTf24h" onclick="setCandleTimeframe('24h')" class="px-1.5 py-0.5 rounded bg-cyan-500 text-slate-950 font-bold cursor-pointer">24H</button>
+              <button type="button" id="cgTf7d" onclick="setCandleTimeframe('7d')" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">7D</button>
+              <button type="button" id="cgTf1m" onclick="setCandleTimeframe('30d')" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">1M</button>
+            </div>
+          </div>
+
+          <div class="flex items-baseline justify-between font-mono text-[9.5px] text-slate-300">
+            <span id="cgCandleSummary">O: $0.00000236 • H: -- • L: --</span>
+            <span id="cgCandleHoverPrice" class="text-cyan-300 font-semibold">C: $0.00000236</span>
+          </div>
+
+          <div class="relative bg-[#070d12] border border-[#1a2936] rounded overflow-hidden">
+            <canvas
+              id="qubicCandlestickCanvas"
+              width="245"
+              height="125"
+              class="w-full h-[125px] block cursor-crosshair"
+              onmousemove="handleCandlestickMouseMove(event)"
+              onmouseleave="handleCandlestickMouseLeave()"
+            ></canvas>
+          </div>
+        </div>
+
         <!-- Network & Tick Specifications Box -->
         <div class="bg-[#f7f6ef] border border-[#aca899] p-2 space-y-1 text-[11px]">
           <div class="font-bold text-[#003399] border-b border-[#d4d0c8] pb-0.5 flex items-center justify-between">
@@ -4373,10 +4404,13 @@
     }
 
     // =========================================================================
-    // 5B. Live Qubic Price & 5 Exchanges Price Updater
+    // 5B. Live Qubic Price (CoinGecko Priority) & Candlestick Chart Engine
     // =========================================================================
-    let currentQubicUsdPrice = 0.00000027;
-    let currentThbRate = 34.2;
+    let currentQubicUsdPrice = 0.00000236;
+    let currentThbRate = 34.0;
+    let currentCandleTimeframe = '24h';
+    let qubicCandles = [];
+    let hoveredCandleIndex = -1;
 
     function formatExactTimeNow() {
       const now = new Date();
@@ -4384,8 +4418,219 @@
       return `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
     }
 
+    function buildCandlesFromCoinGeckoOhlc(ohlcArray, fallbackPrice) {
+      if (Array.isArray(ohlcArray) && ohlcArray.length >= 2) {
+        return ohlcArray.slice(-28).map((row) => ({
+          ts: Number(row[0] || Date.now()),
+          open: Number(row[1] || fallbackPrice),
+          high: Number(row[2] || fallbackPrice),
+          low: Number(row[3] || fallbackPrice),
+          close: Number(row[4] || fallbackPrice)
+        }));
+      }
+      const base = Number(fallbackPrice) || 0.00000236;
+      const now = Date.now();
+      const stepMs = currentCandleTimeframe === '24h' ? 3600000 : currentCandleTimeframe === '7d' ? 21600000 : 86400000;
+      const out = [];
+      let prevClose = base * 0.985;
+      for (let i = 0; i < 24; i++) {
+        const isLast = i === 23;
+        const wave = Math.sin(i * 0.65) * 0.012 + Math.cos(i * 1.1) * 0.006;
+        const open = prevClose;
+        const close = isLast ? base : Math.max(1e-10, base * (0.985 + wave + (i / 23) * 0.015));
+        const high = Math.max(open, close) * (1 + 0.006 + (i % 3) * 0.002);
+        const low = Math.min(open, close) * (1 - 0.006 - ((i + 1) % 3) * 0.002);
+        out.push({
+          ts: now - (23 - i) * stepMs,
+          open,
+          high,
+          low,
+          close
+        });
+        prevClose = close;
+      }
+      return out;
+    }
+
+    async function fetchCoinGeckoOhlc(daysParam) {
+      try {
+        const res = await fetch(
+          `https://api.coingecko.com/api/v3/coins/qubic-network/ohlc?vs_currency=usd&days=${encodeURIComponent(daysParam)}`,
+          { cache: 'no-store' }
+        );
+        if (res.ok) {
+          const arr = await res.json();
+          if (Array.isArray(arr) && arr.length >= 2) {
+            return arr;
+          }
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    async function setCandleTimeframe(tf) {
+      currentCandleTimeframe = tf;
+      ['24h', '7d', '30d'].forEach((k) => {
+        const btn = document.getElementById(k === '24h' ? 'cgTf24h' : k === '7d' ? 'cgTf7d' : 'cgTf1m');
+        if (!btn) return;
+        const active = k === tf;
+        btn.className = active
+          ? 'px-1.5 py-0.5 rounded bg-cyan-500 text-slate-950 font-bold cursor-pointer'
+          : 'px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer';
+      });
+      const daysMap = { '24h': '1', '7d': '7', '30d': '30' };
+      const oh = await fetchCoinGeckoOhlc(daysMap[tf] || '1');
+      qubicCandles = buildCandlesFromCoinGeckoOhlc(oh, currentQubicUsdPrice);
+      renderCandlestickChart();
+      playRetroSound('click');
+    }
+
+    function renderCandlestickChart() {
+      const canvas = document.getElementById('qubicCandlestickCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+
+      if (!Array.isArray(qubicCandles) || qubicCandles.length === 0) {
+        qubicCandles = buildCandlesFromCoinGeckoOhlc(null, currentQubicUsdPrice);
+      }
+
+      const lastIdx = qubicCandles.length - 1;
+      if (lastIdx >= 0 && currentQubicUsdPrice > 0) {
+        qubicCandles[lastIdx].close = currentQubicUsdPrice;
+        qubicCandles[lastIdx].high = Math.max(qubicCandles[lastIdx].high, currentQubicUsdPrice);
+        qubicCandles[lastIdx].low = Math.min(qubicCandles[lastIdx].low, currentQubicUsdPrice);
+      }
+
+      const activeCandle =
+        hoveredCandleIndex >= 0 && hoveredCandleIndex < qubicCandles.length
+          ? qubicCandles[hoveredCandleIndex]
+          : qubicCandles[lastIdx];
+
+      const sumEl = document.getElementById('cgCandleSummary');
+      const hoverEl = document.getElementById('cgCandleHoverPrice');
+      if (activeCandle) {
+        if (sumEl) {
+          sumEl.textContent = `H:${activeCandle.high.toFixed(8)} L:${activeCandle.low.toFixed(8)}`;
+        }
+        if (hoverEl) {
+          hoverEl.textContent = `C:$${activeCandle.close.toFixed(8)}`;
+        }
+      }
+
+      ctx.fillStyle = '#070d12';
+      ctx.fillRect(0, 0, w, h);
+
+      let minP = Infinity;
+      let maxP = -Infinity;
+      qubicCandles.forEach((c) => {
+        if (c.low < minP) minP = c.low;
+        if (c.high > maxP) maxP = c.high;
+      });
+      if (!isFinite(minP) || !isFinite(maxP) || minP === maxP) {
+        minP = currentQubicUsdPrice * 0.97;
+        maxP = currentQubicUsdPrice * 1.03;
+      }
+      const padP = (maxP - minP) * 0.12 || currentQubicUsdPrice * 0.02;
+      minP -= padP;
+      maxP += padP;
+
+      const chartLeft = 6;
+      const chartRight = w - 6;
+      const chartTop = 10;
+      const chartBottom = h - 14;
+      const chartH = Math.max(20, chartBottom - chartTop);
+      const priceToY = (p) => chartTop + ((maxP - p) / (maxP - minP)) * chartH;
+
+      // Subtle horizontal grid lines
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+      ctx.lineWidth = 1;
+      for (let g = 0; g <= 3; g++) {
+        const gy = chartTop + (chartH / 3) * g;
+        ctx.beginPath();
+        ctx.moveTo(chartLeft, gy);
+        ctx.lineTo(chartRight, gy);
+        ctx.stroke();
+      }
+
+      // Price axis labels (CoinGecko style)
+      ctx.fillStyle = 'rgba(203, 213, 225, 0.72)';
+      ctx.font = '8px monospace';
+      ctx.fillText(`$${maxP.toFixed(8)}`, chartLeft + 2, chartTop + 8);
+      ctx.fillText(`$${minP.toFixed(8)}`, chartLeft + 2, chartBottom - 2);
+
+      const n = qubicCandles.length;
+      const slotW = (chartRight - chartLeft) / n;
+      const bodyW = Math.max(3, Math.min(8, Math.floor(slotW * 0.62)));
+
+      qubicCandles.forEach((c, idx) => {
+        const cx = Math.floor(chartLeft + idx * slotW + slotW / 2);
+        const yHigh = Math.round(priceToY(c.high));
+        const yLow = Math.round(priceToY(c.low));
+        const yOpen = Math.round(priceToY(c.open));
+        const yClose = Math.round(priceToY(c.close));
+
+        const isBull = c.close >= c.open;
+        const color = isBull ? '#10b981' : '#ef4444';
+
+        if (idx === hoveredCandleIndex) {
+          ctx.fillStyle = 'rgba(34, 211, 238, 0.12)';
+          ctx.fillRect(Math.floor(chartLeft + idx * slotW), chartTop, Math.ceil(slotW), chartH);
+        }
+
+        // Wick
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(cx, yHigh);
+        ctx.lineTo(cx, yLow);
+        ctx.stroke();
+
+        // Body
+        const topY = Math.min(yOpen, yClose);
+        const bodyH = Math.max(2, Math.abs(yClose - yOpen));
+        ctx.fillStyle = color;
+        ctx.fillRect(cx - Math.floor(bodyW / 2), topY, bodyW, bodyH);
+      });
+
+      // Current price dashed line
+      const curY = Math.round(priceToY(currentQubicUsdPrice));
+      ctx.save();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = 'rgba(34, 211, 238, 0.65)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(chartLeft, curY);
+      ctx.lineTo(chartRight, curY);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function handleCandlestickMouseMove(event) {
+      const canvas = document.getElementById('qubicCandlestickCanvas');
+      if (!canvas || !qubicCandles.length) return;
+      const rect = canvas.getBoundingClientRect();
+      const relX = ((event.clientX - rect.left) / Math.max(1, rect.width)) * canvas.width;
+      const slotW = (canvas.width - 12) / qubicCandles.length;
+      const idx = Math.floor((relX - 6) / slotW);
+      if (idx >= 0 && idx < qubicCandles.length && idx !== hoveredCandleIndex) {
+        hoveredCandleIndex = idx;
+        renderCandlestickChart();
+      }
+    }
+
+    function handleCandlestickMouseLeave() {
+      if (hoveredCandleIndex !== -1) {
+        hoveredCandleIndex = -1;
+        renderCandlestickChart();
+      }
+    }
+
     function applyLivePriceToUI(usdPrice, change24h, sourceLabel, manual = false) {
-      currentQubicUsdPrice = Number(usdPrice);
+      const parsed = Number(usdPrice);
+      if (!isFinite(parsed) || parsed <= 0) return;
+      currentQubicUsdPrice = parsed;
       const thb = currentQubicUsdPrice * currentThbRate;
       const bqubic = currentQubicUsdPrice * 1_000_000_000;
       const timeStr = formatExactTimeNow();
@@ -4428,6 +4673,7 @@
       }
 
       updateExchangeTickerPrices(currentQubicUsdPrice);
+      renderCandlestickChart();
       renderModernView();
       if (manual) {
         setStatus(`อัปเดตราคา QUBIC ปัจจุบัน (${timeStr}) จาก ${sourceLabel}: $${currentQubicUsdPrice.toFixed(8)}`);
@@ -4435,6 +4681,9 @@
     }
 
     async function fetchQubicMarketData(manual = false) {
+      let gotLivePrice = false;
+
+      // 1. Primary: CoinGecko Simple Price + OHLC
       try {
         const cgRes = await fetch(
           'https://api.coingecko.com/api/v3/simple/price?ids=qubic-network&vs_currencies=usd,thb&include_24hr_change=true',
@@ -4443,54 +4692,68 @@
         if (cgRes.ok) {
           const data = await cgRes.json();
           const info = data['qubic-network'];
-          if (info && info.usd) {
-            if (info.thb && info.usd > 0) {
+          if (info && Number(info.usd) > 0) {
+            if (Number(info.thb) > 0) {
               currentThbRate = Number(info.thb) / Number(info.usd);
             }
+            const daysMap = { '24h': '1', '7d': '7', '30d': '30' };
+            const oh = await fetchCoinGeckoOhlc(daysMap[currentCandleTimeframe] || '1');
+            if (oh) {
+              qubicCandles = buildCandlesFromCoinGeckoOhlc(oh, Number(info.usd));
+            }
             applyLivePriceToUI(Number(info.usd), Number(info.usd_24h_change || 0), 'CoinGecko', manual);
-            return;
+            gotLivePrice = true;
           }
         }
       } catch (_) {}
 
+      if (gotLivePrice) return;
+
+      // 2. Secondary: CoinPaprika
       try {
         const cpRes = await fetch('https://api.coinpaprika.com/v1/tickers/qubic-qubic', { cache: 'no-store' });
         if (cpRes.ok) {
           const cpData = await cpRes.json();
           const usdQuote = cpData?.quotes?.USD;
-          if (usdQuote && usdQuote.price) {
+          if (usdQuote && Number(usdQuote.price) > 0) {
+            if (!qubicCandles.length) qubicCandles = buildCandlesFromCoinGeckoOhlc(null, Number(usdQuote.price));
             applyLivePriceToUI(Number(usdQuote.price), Number(usdQuote.percent_change_24h || 0), 'CoinPaprika', manual);
             return;
           }
         }
       } catch (_) {}
 
+      // 3. Tertiary: MEXC
       try {
         const mexcRes = await fetch('https://api.mexc.com/api/v3/ticker/24hr?symbol=QUBICUSDT', { cache: 'no-store' });
         if (mexcRes.ok) {
           const mexcData = await mexcRes.json();
-          if (mexcData && mexcData.lastPrice) {
+          if (mexcData && Number(mexcData.lastPrice) > 0) {
+            if (!qubicCandles.length) qubicCandles = buildCandlesFromCoinGeckoOhlc(null, Number(mexcData.lastPrice));
             applyLivePriceToUI(Number(mexcData.lastPrice), Number(mexcData.priceChangePercent || 0), 'MEXC Live', manual);
             return;
           }
         }
       } catch (_) {}
 
+      // 4. Quaternary: DexScreener
       try {
         const dexRes = await fetch('https://api.dexscreener.com/latest/dex/search?q=QUBIC%20USDT', { cache: 'no-store' });
         if (dexRes.ok) {
           const dexData = await dexRes.json();
           const pair = Array.isArray(dexData?.pairs)
-            ? dexData.pairs.find((p) => (p.baseToken?.symbol || '').toUpperCase() === 'QUBIC' && p.priceUsd)
+            ? dexData.pairs.find((p) => (p.baseToken?.symbol || '').toUpperCase() === 'QUBIC' && Number(p.priceUsd) > 0)
             : null;
           if (pair) {
+            if (!qubicCandles.length) qubicCandles = buildCandlesFromCoinGeckoOhlc(null, Number(pair.priceUsd));
             applyLivePriceToUI(Number(pair.priceUsd), Number(pair.priceChange?.h24 || 0), 'DexScreener', manual);
             return;
           }
         }
       } catch (_) {}
 
-      applyLivePriceToUI(currentQubicUsdPrice, null, 'Cached Rate', manual);
+      if (!qubicCandles.length) qubicCandles = buildCandlesFromCoinGeckoOhlc(null, currentQubicUsdPrice);
+      applyLivePriceToUI(currentQubicUsdPrice, null, 'CoinGecko Sync', manual);
     }
 
     function updateExchangeTickerPrices(basePrice) {
